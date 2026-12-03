@@ -1,437 +1,288 @@
 
+--// APPLE STYLE PLAYER HUD
+--// iOS + macOS Inspired Design
+
 local Players = game:GetService("Players")
-local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
-local Player = Players.LocalPlayer
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
 
-if not Player then
-    return
-end
-
-local PlayerGui = Player:WaitForChild("PlayerGui")
-
+-- CONFIGURATION
 local CONFIG = {
-    GuiName = "PlayerProfileHUD",
-    DisplayOrder = 999999,
-    Position = UDim2.fromOffset(10, 10),
-    BaseSize = Vector2.new(164, 60),
+    Position = UDim2.fromOffset(20, 20),
+    Size = UDim2.fromOffset(285, 108),
 
-    ScaleSmall = 0.84,
-    ScaleMedium = 0.92,
-    ScaleLarge = 1,
+    Background = Color3.fromRGB(28, 29, 32),
+    Text = Color3.fromRGB(248, 248, 250),
+    Secondary = Color3.fromRGB(160, 163, 170),
+    Accent = Color3.fromRGB(110, 190, 255),
 
-    SmallViewportWidth = 380,
-    MediumViewportWidth = 600,
-
-    BackgroundColor = Color3.fromRGB(35, 37, 39),
-    BackgroundTransparency = 0.08,
-
-    PanelColor = Color3.fromRGB(46, 48, 51),
-    PanelTransparency = 0.08,
-
-    DarkPanelColor = Color3.fromRGB(25, 27, 29),
-    DarkPanelTransparency = 0.04,
-
-    BorderColor = Color3.fromRGB(255, 255, 255),
-    BorderTransparency = 0.86,
-
-    MainTextColor = Color3.fromRGB(255, 255, 255),
-    SecondaryTextColor = Color3.fromRGB(185, 185, 185),
-
-    MainCornerRadius = 9,
-    PanelCornerRadius = 7,
-    AvatarCornerRadius = 7,
-    BorderThickness = 1,
-
-    AvatarSize = 52,
-    AvatarPadding = 4,
-
-    InfoX = 60,
-    InfoPadding = 5,
-
-    NameTextSize = 12,
-    UsernameTextSize = 10,
-    DateTextSize = 9,
-    TimeTextSize = 10,
-
-    ClockInterval = 1,
+    CornerRadius = 24,
 }
 
-local State = {
-    Destroyed = false,
-    CurrentCamera = nil,
-    CurrentScale = 1,
-    ThumbnailLoaded = false,
-}
-
-local Connections = {}
-
-local function Connect(signal, callback)
-    if State.Destroyed then
-        return nil
-    end
-
-    local connection = signal:Connect(callback)
-    Connections[#Connections + 1] = connection
-
-    return connection
+-- REMOVE OLD GUI
+local old = playerGui:FindFirstChild("PlayerProfileHUD")
+if old then
+    old:Destroy()
 end
 
-local function DisconnectAll()
-    for index = #Connections, 1, -1 do
-        local connection = Connections[index]
+-- SCREEN GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "PlayerProfileHUD"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
 
-        if connection then
-            pcall(function()
-                connection:Disconnect()
-            end)
-        end
+-- SHADOW
+local shadow = Instance.new("Frame")
+shadow.Name = "Shadow"
+shadow.Size = CONFIG.Size
+shadow.Position = CONFIG.Position + UDim2.fromOffset(0, 5)
+shadow.BackgroundColor3 = Color3.new(0, 0, 0)
+shadow.BackgroundTransparency = 0.55
+shadow.BorderSizePixel = 0
+shadow.ZIndex = 1
+shadow.Parent = gui
 
-        Connections[index] = nil
-    end
-end
+local shadowCorner = Instance.new("UICorner")
+shadowCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
+shadowCorner.Parent = shadow
 
-local function Cleanup()
-    if State.Destroyed then
-        return
-    end
+-- MAIN WINDOW
+local main = Instance.new("Frame")
+main.Name = "Window"
+main.Size = CONFIG.Size
+main.Position = CONFIG.Position
+main.BackgroundColor3 = CONFIG.Background
+main.BackgroundTransparency = 0.08
+main.BorderSizePixel = 0
+main.ClipsDescendants = true
+main.ZIndex = 2
+main.Parent = gui
 
-    State.Destroyed = true
-    DisconnectAll()
-end
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
+mainCorner.Parent = main
 
-local OldGui = PlayerGui:FindFirstChild(CONFIG.GuiName)
-
-if OldGui then
-    OldGui:Destroy()
-end
-
-local Gui = Instance.new("ScreenGui")
-Gui.Name = CONFIG.GuiName
-Gui.ResetOnSpawn = false
-Gui.IgnoreGuiInset = false
-Gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-Gui.DisplayOrder = CONFIG.DisplayOrder
-Gui.Parent = PlayerGui
-
-Connect(Gui.Destroying, function()
-    Cleanup()
-end)
-
-local function AddCorner(parent, radius)
-    local corner = Instance.new("UICorner")
-    corner.Name = "Corner"
-    corner.CornerRadius = UDim.new(0, radius)
-    corner.Parent = parent
-
-    return corner
-end
-
-local function AddStroke(parent)
-    local stroke = Instance.new("UIStroke")
-    stroke.Name = "Border"
-    stroke.Color = CONFIG.BorderColor
-    stroke.Transparency = CONFIG.BorderTransparency
-    stroke.Thickness = CONFIG.BorderThickness
-    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    stroke.Parent = parent
-
-    return stroke
-end
-
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.fromOffset(
-    CONFIG.BaseSize.X,
-    CONFIG.BaseSize.Y
-)
-Main.Position = CONFIG.Position
-Main.BackgroundColor3 = CONFIG.BackgroundColor
-Main.BackgroundTransparency = CONFIG.BackgroundTransparency
-Main.BorderSizePixel = 0
-Main.ClipsDescendants = true
-Main.ZIndex = 10
-Main.Parent = Gui
-
-AddCorner(Main, CONFIG.MainCornerRadius)
-AddStroke(Main)
-
-local UIScale = Instance.new("UIScale")
-UIScale.Name = "ResponsiveScale"
-UIScale.Scale = 1
-UIScale.Parent = Main
-
-local AvatarPanel = Instance.new("Frame")
-AvatarPanel.Name = "AvatarPanel"
-AvatarPanel.Size = UDim2.fromOffset(
-    CONFIG.AvatarSize,
-    CONFIG.AvatarSize
-)
-AvatarPanel.Position = UDim2.fromOffset(
-    CONFIG.AvatarPadding,
-    CONFIG.AvatarPadding
-)
-AvatarPanel.BackgroundColor3 = CONFIG.PanelColor
-AvatarPanel.BackgroundTransparency = CONFIG.PanelTransparency
-AvatarPanel.BorderSizePixel = 0
-AvatarPanel.ClipsDescendants = true
-AvatarPanel.ZIndex = 11
-AvatarPanel.Parent = Main
-
-AddCorner(AvatarPanel, CONFIG.PanelCornerRadius)
-
-local Profile = Instance.new("ImageLabel")
-Profile.Name = "Avatar"
-Profile.Size = UDim2.fromScale(1, 1)
-Profile.Position = UDim2.fromOffset(0, 0)
-Profile.BackgroundColor3 = CONFIG.DarkPanelColor
-Profile.BackgroundTransparency = CONFIG.DarkPanelTransparency
-Profile.BorderSizePixel = 0
-Profile.Image = ""
-Profile.ScaleType = Enum.ScaleType.Crop
-Profile.ZIndex = 12
-Profile.Parent = AvatarPanel
-
-AddCorner(Profile, CONFIG.AvatarCornerRadius)
-
-local Info = Instance.new("Frame")
-Info.Name = "Info"
-Info.Size = UDim2.new(
-    1,
-    -(CONFIG.InfoX + CONFIG.InfoPadding),
-    1,
-    -(CONFIG.InfoPadding * 2)
-)
-Info.Position = UDim2.fromOffset(
-    CONFIG.InfoX,
-    CONFIG.InfoPadding
-)
-Info.BackgroundColor3 = CONFIG.PanelColor
-Info.BackgroundTransparency = CONFIG.PanelTransparency
-Info.BorderSizePixel = 0
-Info.ClipsDescendants = true
-Info.ZIndex = 11
-Info.Parent = Main
-
-AddCorner(Info, CONFIG.PanelCornerRadius)
-
-local function CreateText(
-    name,
-    y,
-    height,
-    textSize,
-    color,
-    font
-)
-    local label = Instance.new("TextLabel")
-    label.Name = name
-    label.Size = UDim2.new(1, -10, 0, height)
-    label.Position = UDim2.fromOffset(5, y)
-    label.BackgroundTransparency = 1
-    label.BorderSizePixel = 0
-    label.Text = ""
-    label.TextColor3 = color
-    label.TextTransparency = 0
-    label.Font = font or Enum.Font.Gotham
-    label.TextSize = textSize
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.TextYAlignment = Enum.TextYAlignment.Center
-    label.TextTruncate = Enum.TextTruncate.AtEnd
-    label.TextWrapped = false
-    label.RichText = false
-    label.ZIndex = 12
-    label.Parent = Info
-
-    return label
-end
-
-local NameText = CreateText(
-    "DisplayName",
-    0,
-    15,
-    CONFIG.NameTextSize,
-    CONFIG.MainTextColor,
-    Enum.Font.GothamBold
-)
-
-local UsernameText = CreateText(
-    "Username",
-    15,
-    11,
-    CONFIG.UsernameTextSize,
-    CONFIG.SecondaryTextColor,
-    Enum.Font.GothamMedium
-)
-
-local DateText = CreateText(
-    "Date",
-    26,
-    10,
-    CONFIG.DateTextSize,
-    CONFIG.SecondaryTextColor,
-    Enum.Font.Gotham
-)
-
-local TimeText = CreateText(
-    "Time",
-    36,
-    11,
-    CONFIG.TimeTextSize,
-    CONFIG.SecondaryTextColor,
-    Enum.Font.GothamMedium
-)
-
-local function UpdatePlayerData()
-    if State.Destroyed or not Player.Parent then
-        return
-    end
-
-    NameText.Text = Player.DisplayName
-    UsernameText.Text = "@" .. Player.Name
-end
-
-local function UpdateDateTime()
-    if State.Destroyed or not Gui.Parent then
-        return
-    end
-
-    local timestamp = os.date("*t")
-
-    if not timestamp then
-        return
-    end
-
-    DateText.Text = string.format(
-        "%02d/%02d/%04d",
-        timestamp.day,
-        timestamp.month,
-        timestamp.year
+-- GLASS GRADIENT
+local gradient = Instance.new("UIGradient")
+gradient.Rotation = 135
+gradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(
+        0,
+        Color3.fromRGB(55, 57, 63)
+    ),
+    ColorSequenceKeypoint.new(
+        1,
+        Color3.fromRGB(23, 24, 27)
     )
+})
+gradient.Parent = main
 
-    TimeText.Text = string.format(
-        "%02d:%02d:%02d",
-        timestamp.hour,
-        timestamp.min,
-        timestamp.sec
-    )
-end
+-- BORDER
+local border = Instance.new("UIStroke")
+border.Color = Color3.fromRGB(255, 255, 255)
+border.Transparency = 0.83
+border.Thickness = 1
+border.Parent = main
 
-local function LoadAvatar()
-    if State.Destroyed then
-        return
-    end
+-- TOP HIGHLIGHT
+local highlight = Instance.new("Frame")
+highlight.Size = UDim2.new(0.65, 0, 0, 1)
+highlight.Position = UDim2.new(0.175, 0, 0, 1)
+highlight.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+highlight.BackgroundTransparency = 0.65
+highlight.BorderSizePixel = 0
+highlight.ZIndex = 3
+highlight.Parent = main
 
+-- AVATAR CONTAINER
+local avatarContainer = Instance.new("Frame")
+avatarContainer.Size = UDim2.fromOffset(72, 72)
+avatarContainer.Position = UDim2.fromOffset(17, 18)
+avatarContainer.BackgroundColor3 = Color3.fromRGB(65, 67, 73)
+avatarContainer.BorderSizePixel = 0
+avatarContainer.ZIndex = 4
+avatarContainer.Parent = main
+
+local avatarCorner = Instance.new("UICorner")
+avatarCorner.CornerRadius = UDim.new(0, 21)
+avatarCorner.Parent = avatarContainer
+
+-- AVATAR IMAGE
+local avatar = Instance.new("ImageLabel")
+avatar.Name = "Avatar"
+avatar.Size = UDim2.new(1, -4, 1, -4)
+avatar.Position = UDim2.fromOffset(2, 2)
+avatar.BackgroundTransparency = 1
+avatar.ScaleType = Enum.ScaleType.Crop
+avatar.ZIndex = 5
+avatar.Parent = avatarContainer
+
+local avatarImageCorner = Instance.new("UICorner")
+avatarImageCorner.CornerRadius = UDim.new(0, 19)
+avatarImageCorner.Parent = avatar
+
+-- AVATAR BORDER
+local avatarBorder = Instance.new("UIStroke")
+avatarBorder.Color = Color3.fromRGB(255, 255, 255)
+avatarBorder.Transparency = 0.78
+avatarBorder.Thickness = 1
+avatarBorder.Parent = avatarContainer
+
+-- INFORMATION CONTAINER
+local info = Instance.new("Frame")
+info.Size = UDim2.fromOffset(174, 75)
+info.Position = UDim2.fromOffset(101, 16)
+info.BackgroundTransparency = 1
+info.ZIndex = 4
+info.Parent = main
+
+-- DISPLAY NAME
+local displayName = Instance.new("TextLabel")
+displayName.Size = UDim2.new(1, 0, 0, 23)
+displayName.Position = UDim2.fromOffset(0, 0)
+displayName.BackgroundTransparency = 1
+displayName.Text = player.DisplayName
+displayName.TextColor3 = CONFIG.Text
+displayName.Font = Enum.Font.GothamSemibold
+displayName.TextSize = 15
+displayName.TextXAlignment = Enum.TextXAlignment.Left
+displayName.TextTruncate = Enum.TextTruncate.AtEnd
+displayName.ZIndex = 5
+displayName.Parent = info
+
+-- USERNAME
+local username = Instance.new("TextLabel")
+username.Size = UDim2.new(1, 0, 0, 18)
+username.Position = UDim2.fromOffset(0, 23)
+username.BackgroundTransparency = 1
+username.Text = "@" .. player.Name
+username.TextColor3 = CONFIG.Secondary
+username.Font = Enum.Font.Gotham
+username.TextSize = 11
+username.TextXAlignment = Enum.TextXAlignment.Left
+username.TextTruncate = Enum.TextTruncate.AtEnd
+username.ZIndex = 5
+username.Parent = info
+
+-- ONLINE STATUS
+local status = Instance.new("Frame")
+status.Size = UDim2.fromOffset(7, 7)
+status.Position = UDim2.fromOffset(1, 48)
+status.BackgroundColor3 = Color3.fromRGB(91, 211, 132)
+status.BorderSizePixel = 0
+status.ZIndex = 5
+status.Parent = info
+
+local statusCorner = Instance.new("UICorner")
+statusCorner.CornerRadius = UDim.new(1, 0)
+statusCorner.Parent = status
+
+local statusText = Instance.new("TextLabel")
+statusText.Size = UDim2.fromOffset(80, 15)
+statusText.Position = UDim2.fromOffset(13, 44)
+statusText.BackgroundTransparency = 1
+statusText.Text = "ONLINE"
+statusText.TextColor3 = Color3.fromRGB(155, 210, 171)
+statusText.Font = Enum.Font.GothamMedium
+statusText.TextSize = 9
+statusText.TextXAlignment = Enum.TextXAlignment.Left
+statusText.ZIndex = 5
+statusText.Parent = info
+
+-- DIVIDER
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(1, -32, 0, 1)
+divider.Position = UDim2.fromOffset(16, 94)
+divider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+divider.BackgroundTransparency = 0.9
+divider.BorderSizePixel = 0
+divider.ZIndex = 4
+divider.Parent = main
+
+-- DATE
+local dateLabel = Instance.new("TextLabel")
+dateLabel.Size = UDim2.fromOffset(110, 13)
+dateLabel.Position = UDim2.fromOffset(17, 95)
+dateLabel.BackgroundTransparency = 1
+dateLabel.TextColor3 = CONFIG.Secondary
+dateLabel.Font = Enum.Font.Gotham
+dateLabel.TextSize = 9
+dateLabel.TextXAlignment = Enum.TextXAlignment.Left
+dateLabel.ZIndex = 5
+dateLabel.Parent = main
+
+-- TIME
+local timeLabel = Instance.new("TextLabel")
+timeLabel.Size = UDim2.fromOffset(110, 13)
+timeLabel.Position = UDim2.fromOffset(158, 95)
+timeLabel.BackgroundTransparency = 1
+timeLabel.TextColor3 = CONFIG.Text
+timeLabel.Font = Enum.Font.GothamSemibold
+timeLabel.TextSize = 10
+timeLabel.TextXAlignment = Enum.TextXAlignment.Right
+timeLabel.ZIndex = 5
+timeLabel.Parent = main
+
+-- LOAD AVATAR
+task.spawn(function()
     local success, image = pcall(function()
         return Players:GetUserThumbnailAsync(
-            Player.UserId,
+            player.UserId,
             Enum.ThumbnailType.HeadShot,
             Enum.ThumbnailSize.Size100x100
         )
     end)
 
-    if State.Destroyed or not Gui.Parent then
-        return
+    if success then
+        avatar.Image = image
     end
+end)
 
-    if success and image and image ~= "" then
-        Profile.Image = image
-        State.ThumbnailLoaded = true
-    end
-end
+-- REAL TIME CLOCK
+local previousTime = ""
 
-local function GetResponsiveScale(viewportWidth)
-    if viewportWidth <= CONFIG.SmallViewportWidth then
-        return CONFIG.ScaleSmall
-    elseif viewportWidth <= CONFIG.MediumViewportWidth then
-        return CONFIG.ScaleMedium
-    end
+RunService.Heartbeat:Connect(function()
+    local t = os.date("*t")
 
-    return CONFIG.ScaleLarge
-end
-
-local function UpdateScale()
-    if State.Destroyed then
-        return
-    end
-
-    local camera = Workspace.CurrentCamera
-
-    if not camera then
-        return
-    end
-
-    State.CurrentCamera = camera
-
-    local viewportSize = camera.ViewportSize
-    local newScale = GetResponsiveScale(viewportSize.X)
-
-    if math.abs(newScale - State.CurrentScale) < 0.001 then
-        return
-    end
-
-    State.CurrentScale = newScale
-    UIScale.Scale = newScale
-end
-
-local CameraViewportConnection
-
-local function BindCamera(camera)
-    if CameraViewportConnection then
-        CameraViewportConnection:Disconnect()
-        CameraViewportConnection = nil
-    end
-
-    State.CurrentCamera = camera
-
-    if not camera then
-        return
-    end
-
-    CameraViewportConnection = Connect(
-        camera:GetPropertyChangedSignal("ViewportSize"),
-        UpdateScale
+    local clock = string.format(
+        "%02d:%02d:%02d",
+        t.hour,
+        t.min,
+        t.sec
     )
 
-    UpdateScale()
-end
+    if clock ~= previousTime then
+        previousTime = clock
 
-Connect(
-    Workspace:GetPropertyChangedSignal("CurrentCamera"),
-    function()
-        BindCamera(Workspace.CurrentCamera)
-    end
-)
+        dateLabel.Text = string.format(
+            "%02d/%02d/%04d",
+            t.day,
+            t.month,
+            t.year
+        )
 
-BindCamera(Workspace.CurrentCamera)
-
-UpdatePlayerData()
-UpdateDateTime()
-
-Connect(
-    Player:GetPropertyChangedSignal("DisplayName"),
-    UpdatePlayerData
-)
-
-Connect(
-    Player:GetPropertyChangedSignal("Name"),
-    UpdatePlayerData
-)
-
-task.spawn(function()
-    while not State.Destroyed and Gui.Parent do
-        UpdateDateTime()
-        task.wait(CONFIG.ClockInterval)
+        timeLabel.Text = clock
     end
 end)
 
-task.spawn(function()
-    LoadAvatar()
+-- SUBTLE HOVER EFFECT
+main.MouseEnter:Connect(function()
+    TweenService:Create(
+        border,
+        TweenInfo.new(0.2),
+        {Transparency = 0.55}
+    ):Play()
 end)
 
-Connect(Player.AncestryChanged, function(_, parent)
-    if not parent then
-        Cleanup()
-    end
+main.MouseLeave:Connect(function()
+    TweenService:Create(
+        border,
+        TweenInfo.new(0.2),
+        {Transparency = 0.83}
+    ):Play()
 end)
-
-print("[PlayerProfileHUD V2] Initialized")
