@@ -1,159 +1,288 @@
+
+--// APPLE STYLE PLAYER HUD
+--// iOS + macOS Inspired Design
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
 
+-- CONFIGURATION
+local CONFIG = {
+    Position = UDim2.fromOffset(20, 20),
+    Size = UDim2.fromOffset(285, 108),
 
--- GUI
+    Background = Color3.fromRGB(28, 29, 32),
+    Text = Color3.fromRGB(248, 248, 250),
+    Secondary = Color3.fromRGB(160, 163, 170),
+    Accent = Color3.fromRGB(110, 190, 255),
 
+    CornerRadius = 24,
+}
+
+-- REMOVE OLD GUI
+local old = playerGui:FindFirstChild("PlayerProfileHUD")
+if old then
+    old:Destroy()
+end
+
+-- SCREEN GUI
 local gui = Instance.new("ScreenGui")
 gui.Name = "PlayerProfileHUD"
 gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
+gui.IgnoreGuiInset = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
 
+-- SHADOW
+local shadow = Instance.new("Frame")
+shadow.Name = "Shadow"
+shadow.Size = CONFIG.Size
+shadow.Position = CONFIG.Position + UDim2.fromOffset(0, 5)
+shadow.BackgroundColor3 = Color3.new(0, 0, 0)
+shadow.BackgroundTransparency = 0.55
+shadow.BorderSizePixel = 0
+shadow.ZIndex = 1
+shadow.Parent = gui
 
+local shadowCorner = Instance.new("UICorner")
+shadowCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
+shadowCorner.Parent = shadow
 
--- Main UI
-
+-- MAIN WINDOW
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0,152,0,56)
-main.Position = UDim2.new(0,10,0,10)
-
--- #212121
-main.BackgroundColor3 = Color3.fromRGB(33,33,33)
-
+main.Name = "Window"
+main.Size = CONFIG.Size
+main.Position = CONFIG.Position
+main.BackgroundColor3 = CONFIG.Background
+main.BackgroundTransparency = 0.08
 main.BorderSizePixel = 0
+main.ClipsDescendants = true
+main.ZIndex = 2
 main.Parent = gui
 
-
-
 local mainCorner = Instance.new("UICorner")
-mainCorner.CornerRadius = UDim.new(0,8)
+mainCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
 mainCorner.Parent = main
 
+-- GLASS GRADIENT
+local gradient = Instance.new("UIGradient")
+gradient.Rotation = 135
+gradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(
+        0,
+        Color3.fromRGB(55, 57, 63)
+    ),
+    ColorSequenceKeypoint.new(
+        1,
+        Color3.fromRGB(23, 24, 27)
+    )
+})
+gradient.Parent = main
 
+-- BORDER
+local border = Instance.new("UIStroke")
+border.Color = Color3.fromRGB(255, 255, 255)
+border.Transparency = 0.83
+border.Thickness = 1
+border.Parent = main
 
--- UI Stroke #2C2C2C
+-- TOP HIGHLIGHT
+local highlight = Instance.new("Frame")
+highlight.Size = UDim2.new(0.65, 0, 0, 1)
+highlight.Position = UDim2.new(0.175, 0, 0, 1)
+highlight.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+highlight.BackgroundTransparency = 0.65
+highlight.BorderSizePixel = 0
+highlight.ZIndex = 3
+highlight.Parent = main
 
-local mainStroke = Instance.new("UIStroke")
-mainStroke.Color = Color3.fromRGB(44,44,44)
-mainStroke.Thickness = 1
-mainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-mainStroke.Parent = main
+-- AVATAR CONTAINER
+local avatarContainer = Instance.new("Frame")
+avatarContainer.Size = UDim2.fromOffset(72, 72)
+avatarContainer.Position = UDim2.fromOffset(17, 18)
+avatarContainer.BackgroundColor3 = Color3.fromRGB(65, 67, 73)
+avatarContainer.BorderSizePixel = 0
+avatarContainer.ZIndex = 4
+avatarContainer.Parent = main
 
+local avatarCorner = Instance.new("UICorner")
+avatarCorner.CornerRadius = UDim.new(0, 21)
+avatarCorner.Parent = avatarContainer
 
+-- AVATAR IMAGE
+local avatar = Instance.new("ImageLabel")
+avatar.Name = "Avatar"
+avatar.Size = UDim2.new(1, -4, 1, -4)
+avatar.Position = UDim2.fromOffset(2, 2)
+avatar.BackgroundTransparency = 1
+avatar.ScaleType = Enum.ScaleType.Crop
+avatar.ZIndex = 5
+avatar.Parent = avatarContainer
 
--- Avatar
+local avatarImageCorner = Instance.new("UICorner")
+avatarImageCorner.CornerRadius = UDim.new(0, 19)
+avatarImageCorner.Parent = avatar
 
-local profile = Instance.new("ImageLabel")
-profile.Size = UDim2.new(0,48,0,48)
-profile.Position = UDim2.new(0,4,0,4)
-profile.BackgroundTransparency = 1
-profile.Parent = main
+-- AVATAR BORDER
+local avatarBorder = Instance.new("UIStroke")
+avatarBorder.Color = Color3.fromRGB(255, 255, 255)
+avatarBorder.Transparency = 0.78
+avatarBorder.Thickness = 1
+avatarBorder.Parent = avatarContainer
 
-
-
--- สี่เหลี่ยมมุมมน
-
-local profileCorner = Instance.new("UICorner")
-profileCorner.CornerRadius = UDim.new(0,6)
-profileCorner.Parent = profile
-
-
-
--- Text Area
-
+-- INFORMATION CONTAINER
 local info = Instance.new("Frame")
-info.Size = UDim2.new(0,95,0,48)
-info.Position = UDim2.new(0,56,0,4)
+info.Size = UDim2.fromOffset(174, 75)
+info.Position = UDim2.fromOffset(101, 16)
 info.BackgroundTransparency = 1
+info.ZIndex = 4
 info.Parent = main
 
+-- DISPLAY NAME
+local displayName = Instance.new("TextLabel")
+displayName.Size = UDim2.new(1, 0, 0, 23)
+displayName.Position = UDim2.fromOffset(0, 0)
+displayName.BackgroundTransparency = 1
+displayName.Text = player.DisplayName
+displayName.TextColor3 = CONFIG.Text
+displayName.Font = Enum.Font.GothamSemibold
+displayName.TextSize = 15
+displayName.TextXAlignment = Enum.TextXAlignment.Left
+displayName.TextTruncate = Enum.TextTruncate.AtEnd
+displayName.ZIndex = 5
+displayName.Parent = info
 
-local function CreateText(y)
+-- USERNAME
+local username = Instance.new("TextLabel")
+username.Size = UDim2.new(1, 0, 0, 18)
+username.Position = UDim2.fromOffset(0, 23)
+username.BackgroundTransparency = 1
+username.Text = "@" .. player.Name
+username.TextColor3 = CONFIG.Secondary
+username.Font = Enum.Font.Gotham
+username.TextSize = 11
+username.TextXAlignment = Enum.TextXAlignment.Left
+username.TextTruncate = Enum.TextTruncate.AtEnd
+username.ZIndex = 5
+username.Parent = info
 
-	local label = Instance.new("TextLabel")
+-- ONLINE STATUS
+local status = Instance.new("Frame")
+status.Size = UDim2.fromOffset(7, 7)
+status.Position = UDim2.fromOffset(1, 48)
+status.BackgroundColor3 = Color3.fromRGB(91, 211, 132)
+status.BorderSizePixel = 0
+status.ZIndex = 5
+status.Parent = info
 
-	label.Size = UDim2.new(1,0,0,11)
-	label.Position = UDim2.new(0,0,0,y)
+local statusCorner = Instance.new("UICorner")
+statusCorner.CornerRadius = UDim.new(1, 0)
+statusCorner.Parent = status
 
-	label.BackgroundTransparency = 1
+local statusText = Instance.new("TextLabel")
+statusText.Size = UDim2.fromOffset(80, 15)
+statusText.Position = UDim2.fromOffset(13, 44)
+statusText.BackgroundTransparency = 1
+statusText.Text = "ONLINE"
+statusText.TextColor3 = Color3.fromRGB(155, 210, 171)
+statusText.Font = Enum.Font.GothamMedium
+statusText.TextSize = 9
+statusText.TextXAlignment = Enum.TextXAlignment.Left
+statusText.ZIndex = 5
+statusText.Parent = info
 
-	label.TextColor3 = Color3.fromRGB(220,220,220)
-	label.Font = Enum.Font.Gotham
-	label.TextSize = 9
+-- DIVIDER
+local divider = Instance.new("Frame")
+divider.Size = UDim2.new(1, -32, 0, 1)
+divider.Position = UDim2.fromOffset(16, 94)
+divider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+divider.BackgroundTransparency = 0.9
+divider.BorderSizePixel = 0
+divider.ZIndex = 4
+divider.Parent = main
 
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextTruncate = Enum.TextTruncate.AtEnd
+-- DATE
+local dateLabel = Instance.new("TextLabel")
+dateLabel.Size = UDim2.fromOffset(110, 13)
+dateLabel.Position = UDim2.fromOffset(17, 95)
+dateLabel.BackgroundTransparency = 1
+dateLabel.TextColor3 = CONFIG.Secondary
+dateLabel.Font = Enum.Font.Gotham
+dateLabel.TextSize = 9
+dateLabel.TextXAlignment = Enum.TextXAlignment.Left
+dateLabel.ZIndex = 5
+dateLabel.Parent = main
 
-	label.Parent = info
+-- TIME
+local timeLabel = Instance.new("TextLabel")
+timeLabel.Size = UDim2.fromOffset(110, 13)
+timeLabel.Position = UDim2.fromOffset(158, 95)
+timeLabel.BackgroundTransparency = 1
+timeLabel.TextColor3 = CONFIG.Text
+timeLabel.Font = Enum.Font.GothamSemibold
+timeLabel.TextSize = 10
+timeLabel.TextXAlignment = Enum.TextXAlignment.Right
+timeLabel.ZIndex = 5
+timeLabel.Parent = main
 
-	return label
-end
-
-
-
-local nameText = CreateText(0)
-local userText = CreateText(12)
-local dateText = CreateText(24)
-local timeText = CreateText(36)
-
-
-
--- โหลดรูป Avatar
-
+-- LOAD AVATAR
 task.spawn(function()
+    local success, image = pcall(function()
+        return Players:GetUserThumbnailAsync(
+            player.UserId,
+            Enum.ThumbnailType.HeadShot,
+            Enum.ThumbnailSize.Size100x100
+        )
+    end)
 
-	local image, ready =
-		Players:GetUserThumbnailAsync(
-			player.UserId,
-			Enum.ThumbnailType.HeadShot,
-			Enum.ThumbnailSize.Size100x100
-		)
-
-	if ready then
-		profile.Image = image
-	end
-
+    if success then
+        avatar.Image = image
+    end
 end)
 
+-- REAL TIME CLOCK
+local previousTime = ""
 
+RunService.Heartbeat:Connect(function()
+    local t = os.date("*t")
 
-nameText.Text = player.DisplayName
-userText.Text = "@" .. player.Name
+    local clock = string.format(
+        "%02d:%02d:%02d",
+        t.hour,
+        t.min,
+        t.sec
+    )
 
+    if clock ~= previousTime then
+        previousTime = clock
 
--- Real-time เวลา
+        dateLabel.Text = string.format(
+            "%02d/%02d/%04d",
+            t.day,
+            t.month,
+            t.year
+        )
 
-local lastSecond = -1
+        timeLabel.Text = clock
+    end
+end)
 
+-- SUBTLE HOVER EFFECT
+main.MouseEnter:Connect(function()
+    TweenService:Create(
+        border,
+        TweenInfo.new(0.2),
+        {Transparency = 0.55}
+    ):Play()
+end)
 
-RunService.RenderStepped:Connect(function()
-
-	local t = os.date("*t")
-
-	if t.sec ~= lastSecond then
-
-		lastSecond = t.sec
-
-
-		dateText.Text =
-			string.format(
-				"%02d/%02d/%04d",
-				t.day,
-				t.month,
-				t.year
-			)
-
-
-		timeText.Text =
-			string.format(
-				"%02d:%02d:%02d",
-				t.hour,
-				t.min,
-				t.sec
-			)
-
-	end
-
+main.MouseLeave:Connect(function()
+    TweenService:Create(
+        border,
+        TweenInfo.new(0.2),
+        {Transparency = 0.83}
+    ):Play()
 end)
