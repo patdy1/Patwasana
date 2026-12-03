@@ -1,48 +1,191 @@
 
---// APPLE STYLE PLAYER HUD
---// iOS + macOS Inspired Design
+--[[
+    BOWKAO PLAYER PROFILE HUD
+    Apple Liquid Glass Edition
+    iOS + macOS Inspired
+
+    Features:
+    - Player Avatar
+    - Display Name / Username
+    - Online Status
+    - Real-time Date / Clock
+    - Liquid Glass UI
+    - Glass Highlights
+    - Soft Shadow
+    - Hover Animation
+    - Draggable Window
+    - Touch Support
+    - Responsive Scaling
+    - Connection Cleanup
+]]
+
+--==================================================
+-- SERVICES
+--==================================================
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
+--==================================================
 -- CONFIGURATION
+--==================================================
+
 local CONFIG = {
     Position = UDim2.fromOffset(20, 20),
-    Size = UDim2.fromOffset(285, 108),
+    Size = UDim2.fromOffset(300, 120),
 
-    Background = Color3.fromRGB(28, 29, 32),
-    Text = Color3.fromRGB(248, 248, 250),
-    Secondary = Color3.fromRGB(160, 163, 170),
-    Accent = Color3.fromRGB(110, 190, 255),
+    Background = Color3.fromRGB(25, 27, 32),
+    Text = Color3.fromRGB(248, 249, 252),
+    Secondary = Color3.fromRGB(165, 170, 180),
 
-    CornerRadius = 24,
+    Accent = Color3.fromRGB(125, 190, 255),
+    Online = Color3.fromRGB(100, 225, 150),
+
+    CornerRadius = 22,
+
+    HoverTransparency = 0.55,
+    NormalTransparency = 0.82,
+
+    TweenTime = 0.2,
+
+    MobileScale = 0.88,
+    DesktopScale = 1,
 }
 
--- REMOVE OLD GUI
+local COLORS = {
+    GlassTop = Color3.fromRGB(53, 57, 66),
+    GlassBottom = Color3.fromRGB(24, 26, 31),
+
+    AvatarBackground = Color3.fromRGB(65, 69, 78),
+
+    Highlight = Color3.fromRGB(255, 255, 255),
+    Divider = Color3.fromRGB(255, 255, 255),
+}
+
+--==================================================
+-- CLEANUP OLD GUI
+--==================================================
+
 local old = playerGui:FindFirstChild("PlayerProfileHUD")
+
 if old then
     old:Destroy()
 end
 
+local Connections = {}
+local ActiveTweens = {}
+
+local function connect(signal, callback)
+    local connection = signal:Connect(callback)
+    table.insert(Connections, connection)
+    return connection
+end
+
+local function playTween(object, info, properties)
+    local tween = TweenService:Create(
+        object,
+        info,
+        properties
+    )
+
+    table.insert(ActiveTweens, tween)
+    tween:Play()
+
+    return tween
+end
+
+local function cleanup()
+    for _, connection in ipairs(Connections) do
+        if connection.Connected then
+            connection:Disconnect()
+        end
+    end
+
+    for _, tween in ipairs(ActiveTweens) do
+        pcall(function()
+            tween:Cancel()
+        end)
+    end
+
+    table.clear(Connections)
+    table.clear(ActiveTweens)
+end
+
+--==================================================
 -- SCREEN GUI
+--==================================================
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "PlayerProfileHUD"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.DisplayOrder = 20
 gui.Parent = playerGui
 
+--==================================================
+-- RESPONSIVE SCALE
+--==================================================
+
+local scale = Instance.new("UIScale")
+scale.Parent = gui
+
+local function updateScale()
+    local camera = workspace.CurrentCamera
+
+    if not camera then
+        return
+    end
+
+    local viewport = camera.ViewportSize
+
+    if viewport.X <= 600 then
+        scale.Scale = CONFIG.MobileScale
+    else
+        scale.Scale = CONFIG.DesktopScale
+    end
+end
+
+updateScale()
+
+connect(workspace:GetPropertyChangedSignal("CurrentCamera"), updateScale)
+
+local cameraConnection
+
+local function bindCamera()
+    if cameraConnection then
+        cameraConnection:Disconnect()
+    end
+
+    local camera = workspace.CurrentCamera
+
+    if camera then
+        cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+        table.insert(Connections, cameraConnection)
+    end
+
+    updateScale()
+end
+
+bindCamera()
+
+connect(workspace:GetPropertyChangedSignal("CurrentCamera"), bindCamera)
+
+--==================================================
 -- SHADOW
+--==================================================
+
 local shadow = Instance.new("Frame")
 shadow.Name = "Shadow"
 shadow.Size = CONFIG.Size
-shadow.Position = CONFIG.Position + UDim2.fromOffset(0, 5)
+shadow.Position = CONFIG.Position + UDim2.fromOffset(0, 6)
 shadow.BackgroundColor3 = Color3.new(0, 0, 0)
-shadow.BackgroundTransparency = 0.55
+shadow.BackgroundTransparency = 0.48
 shadow.BorderSizePixel = 0
 shadow.ZIndex = 1
 shadow.Parent = gui
@@ -51,7 +194,10 @@ local shadowCorner = Instance.new("UICorner")
 shadowCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
 shadowCorner.Parent = shadow
 
+--==================================================
 -- MAIN WINDOW
+--==================================================
+
 local main = Instance.new("Frame")
 main.Name = "Window"
 main.Size = CONFIG.Size
@@ -60,6 +206,7 @@ main.BackgroundColor3 = CONFIG.Background
 main.BackgroundTransparency = 0.08
 main.BorderSizePixel = 0
 main.ClipsDescendants = true
+main.Active = true
 main.ZIndex = 2
 main.Parent = gui
 
@@ -67,52 +214,91 @@ local mainCorner = Instance.new("UICorner")
 mainCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
 mainCorner.Parent = main
 
+--==================================================
 -- GLASS GRADIENT
+--==================================================
+
 local gradient = Instance.new("UIGradient")
 gradient.Rotation = 135
+
 gradient.Color = ColorSequence.new({
     ColorSequenceKeypoint.new(
         0,
-        Color3.fromRGB(55, 57, 63)
+        COLORS.GlassTop
     ),
+
+    ColorSequenceKeypoint.new(
+        0.45,
+        Color3.fromRGB(37, 40, 47)
+    ),
+
     ColorSequenceKeypoint.new(
         1,
-        Color3.fromRGB(23, 24, 27)
-    )
+        COLORS.GlassBottom
+    ),
 })
+
 gradient.Parent = main
 
--- BORDER
+--==================================================
+-- GLASS BORDER
+--==================================================
+
 local border = Instance.new("UIStroke")
-border.Color = Color3.fromRGB(255, 255, 255)
-border.Transparency = 0.83
+border.Color = COLORS.Highlight
+border.Transparency = CONFIG.NormalTransparency
 border.Thickness = 1
 border.Parent = main
 
--- TOP HIGHLIGHT
+--==================================================
+-- TOP GLASS HIGHLIGHT
+--==================================================
+
 local highlight = Instance.new("Frame")
+highlight.Name = "GlassHighlight"
 highlight.Size = UDim2.new(0.65, 0, 0, 1)
 highlight.Position = UDim2.new(0.175, 0, 0, 1)
-highlight.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-highlight.BackgroundTransparency = 0.65
+highlight.BackgroundColor3 = COLORS.Highlight
+highlight.BackgroundTransparency = 0.55
 highlight.BorderSizePixel = 0
 highlight.ZIndex = 3
 highlight.Parent = main
 
+local highlightGradient = Instance.new("UIGradient")
+highlightGradient.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(0.5, 0),
+    NumberSequenceKeypoint.new(1, 1),
+})
+highlightGradient.Parent = highlight
+
+--==================================================
 -- AVATAR CONTAINER
+--==================================================
+
 local avatarContainer = Instance.new("Frame")
-avatarContainer.Size = UDim2.fromOffset(72, 72)
-avatarContainer.Position = UDim2.fromOffset(17, 18)
-avatarContainer.BackgroundColor3 = Color3.fromRGB(65, 67, 73)
+avatarContainer.Name = "AvatarContainer"
+avatarContainer.Size = UDim2.fromOffset(74, 74)
+avatarContainer.Position = UDim2.fromOffset(17, 17)
+avatarContainer.BackgroundColor3 = COLORS.AvatarBackground
 avatarContainer.BorderSizePixel = 0
 avatarContainer.ZIndex = 4
 avatarContainer.Parent = main
 
 local avatarCorner = Instance.new("UICorner")
-avatarCorner.CornerRadius = UDim.new(0, 21)
+avatarCorner.CornerRadius = UDim.new(0, 20)
 avatarCorner.Parent = avatarContainer
 
+local avatarBorder = Instance.new("UIStroke")
+avatarBorder.Color = COLORS.Highlight
+avatarBorder.Transparency = 0.72
+avatarBorder.Thickness = 1
+avatarBorder.Parent = avatarContainer
+
+--==================================================
 -- AVATAR IMAGE
+--==================================================
+
 local avatar = Instance.new("ImageLabel")
 avatar.Name = "Avatar"
 avatar.Size = UDim2.new(1, -4, 1, -4)
@@ -123,28 +309,28 @@ avatar.ZIndex = 5
 avatar.Parent = avatarContainer
 
 local avatarImageCorner = Instance.new("UICorner")
-avatarImageCorner.CornerRadius = UDim.new(0, 19)
+avatarImageCorner.CornerRadius = UDim.new(0, 18)
 avatarImageCorner.Parent = avatar
 
--- AVATAR BORDER
-local avatarBorder = Instance.new("UIStroke")
-avatarBorder.Color = Color3.fromRGB(255, 255, 255)
-avatarBorder.Transparency = 0.78
-avatarBorder.Thickness = 1
-avatarBorder.Parent = avatarContainer
-
+--==================================================
 -- INFORMATION CONTAINER
+--==================================================
+
 local info = Instance.new("Frame")
-info.Size = UDim2.fromOffset(174, 75)
-info.Position = UDim2.fromOffset(101, 16)
+info.Name = "Information"
+info.Size = UDim2.fromOffset(185, 76)
+info.Position = UDim2.fromOffset(104, 17)
 info.BackgroundTransparency = 1
 info.ZIndex = 4
 info.Parent = main
 
+--==================================================
 -- DISPLAY NAME
+--==================================================
+
 local displayName = Instance.new("TextLabel")
-displayName.Size = UDim2.new(1, 0, 0, 23)
-displayName.Position = UDim2.fromOffset(0, 0)
+displayName.Name = "DisplayName"
+displayName.Size = UDim2.new(1, 0, 0, 25)
 displayName.BackgroundTransparency = 1
 displayName.Text = player.DisplayName
 displayName.TextColor3 = CONFIG.Text
@@ -155,10 +341,14 @@ displayName.TextTruncate = Enum.TextTruncate.AtEnd
 displayName.ZIndex = 5
 displayName.Parent = info
 
+--==================================================
 -- USERNAME
+--==================================================
+
 local username = Instance.new("TextLabel")
-username.Size = UDim2.new(1, 0, 0, 18)
-username.Position = UDim2.fromOffset(0, 23)
+username.Name = "Username"
+username.Size = UDim2.new(1, 0, 0, 19)
+username.Position = UDim2.fromOffset(0, 24)
 username.BackgroundTransparency = 1
 username.Text = "@" .. player.Name
 username.TextColor3 = CONFIG.Secondary
@@ -169,11 +359,15 @@ username.TextTruncate = Enum.TextTruncate.AtEnd
 username.ZIndex = 5
 username.Parent = info
 
--- ONLINE STATUS
+--==================================================
+-- ONLINE INDICATOR
+--==================================================
+
 local status = Instance.new("Frame")
+status.Name = "OnlineIndicator"
 status.Size = UDim2.fromOffset(7, 7)
-status.Position = UDim2.fromOffset(1, 48)
-status.BackgroundColor3 = Color3.fromRGB(91, 211, 132)
+status.Position = UDim2.fromOffset(1, 53)
+status.BackgroundColor3 = CONFIG.Online
 status.BorderSizePixel = 0
 status.ZIndex = 5
 status.Parent = info
@@ -182,32 +376,47 @@ local statusCorner = Instance.new("UICorner")
 statusCorner.CornerRadius = UDim.new(1, 0)
 statusCorner.Parent = status
 
+local statusGlow = Instance.new("UIStroke")
+statusGlow.Color = CONFIG.Online
+statusGlow.Transparency = 0.55
+statusGlow.Thickness = 2
+statusGlow.Parent = status
+
 local statusText = Instance.new("TextLabel")
-statusText.Size = UDim2.fromOffset(80, 15)
-statusText.Position = UDim2.fromOffset(13, 44)
+statusText.Name = "StatusText"
+statusText.Size = UDim2.fromOffset(90, 15)
+statusText.Position = UDim2.fromOffset(13, 49)
 statusText.BackgroundTransparency = 1
 statusText.Text = "ONLINE"
-statusText.TextColor3 = Color3.fromRGB(155, 210, 171)
+statusText.TextColor3 = Color3.fromRGB(155, 215, 175)
 statusText.Font = Enum.Font.GothamMedium
 statusText.TextSize = 9
 statusText.TextXAlignment = Enum.TextXAlignment.Left
 statusText.ZIndex = 5
 statusText.Parent = info
 
+--==================================================
 -- DIVIDER
+--==================================================
+
 local divider = Instance.new("Frame")
+divider.Name = "Divider"
 divider.Size = UDim2.new(1, -32, 0, 1)
 divider.Position = UDim2.fromOffset(16, 94)
-divider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-divider.BackgroundTransparency = 0.9
+divider.BackgroundColor3 = COLORS.Divider
+divider.BackgroundTransparency = 0.88
 divider.BorderSizePixel = 0
 divider.ZIndex = 4
 divider.Parent = main
 
+--==================================================
 -- DATE
+--==================================================
+
 local dateLabel = Instance.new("TextLabel")
-dateLabel.Size = UDim2.fromOffset(110, 13)
-dateLabel.Position = UDim2.fromOffset(17, 95)
+dateLabel.Name = "Date"
+dateLabel.Size = UDim2.fromOffset(120, 16)
+dateLabel.Position = UDim2.fromOffset(17, 99)
 dateLabel.BackgroundTransparency = 1
 dateLabel.TextColor3 = CONFIG.Secondary
 dateLabel.Font = Enum.Font.Gotham
@@ -216,10 +425,14 @@ dateLabel.TextXAlignment = Enum.TextXAlignment.Left
 dateLabel.ZIndex = 5
 dateLabel.Parent = main
 
+--==================================================
 -- TIME
+--==================================================
+
 local timeLabel = Instance.new("TextLabel")
-timeLabel.Size = UDim2.fromOffset(110, 13)
-timeLabel.Position = UDim2.fromOffset(158, 95)
+timeLabel.Name = "Time"
+timeLabel.Size = UDim2.fromOffset(120, 16)
+timeLabel.Position = UDim2.new(1, -137, 0, 99)
 timeLabel.BackgroundTransparency = 1
 timeLabel.TextColor3 = CONFIG.Text
 timeLabel.Font = Enum.Font.GothamSemibold
@@ -228,7 +441,10 @@ timeLabel.TextXAlignment = Enum.TextXAlignment.Right
 timeLabel.ZIndex = 5
 timeLabel.Parent = main
 
+--==================================================
 -- LOAD AVATAR
+--==================================================
+
 task.spawn(function()
     local success, image = pcall(function()
         return Players:GetUserThumbnailAsync(
@@ -238,51 +454,144 @@ task.spawn(function()
         )
     end)
 
-    if success then
+    if success and gui.Parent then
         avatar.Image = image
     end
 end)
 
--- REAL TIME CLOCK
-local previousTime = ""
+--==================================================
+-- REAL-TIME CLOCK
+--==================================================
 
-RunService.Heartbeat:Connect(function()
+local function updateClock()
     local t = os.date("*t")
 
-    local clock = string.format(
+    dateLabel.Text = string.format(
+        "%02d/%02d/%04d",
+        t.day,
+        t.month,
+        t.year
+    )
+
+    timeLabel.Text = string.format(
         "%02d:%02d:%02d",
         t.hour,
         t.min,
         t.sec
     )
+end
 
-    if clock ~= previousTime then
-        previousTime = clock
+updateClock()
 
-        dateLabel.Text = string.format(
-            "%02d/%02d/%04d",
-            t.day,
-            t.month,
-            t.year
-        )
+local clockRunning = true
 
-        timeLabel.Text = clock
+task.spawn(function()
+    while clockRunning and gui.Parent do
+        updateClock()
+        task.wait(0.25)
     end
 end)
 
--- SUBTLE HOVER EFFECT
-main.MouseEnter:Connect(function()
-    TweenService:Create(
+--==================================================
+-- HOVER ANIMATION
+--==================================================
+
+local hoverInfo = TweenInfo.new(
+    CONFIG.TweenTime,
+    Enum.EasingStyle.Quint,
+    Enum.EasingDirection.Out
+)
+
+connect(main.MouseEnter, function()
+    playTween(
         border,
-        TweenInfo.new(0.2),
-        {Transparency = 0.55}
-    ):Play()
+        hoverInfo,
+        {
+            Transparency = CONFIG.HoverTransparency
+        }
+    )
+
+    playTween(
+        shadow,
+        hoverInfo,
+        {
+            BackgroundTransparency = 0.35
+        }
+    )
 end)
 
-main.MouseLeave:Connect(function()
-    TweenService:Create(
+connect(main.MouseLeave, function()
+    playTween(
         border,
-        TweenInfo.new(0.2),
-        {Transparency = 0.83}
-    ):Play()
+        hoverInfo,
+        {
+            Transparency = CONFIG.NormalTransparency
+        }
+    )
+
+    playTween(
+        shadow,
+        hoverInfo,
+        {
+            BackgroundTransparency = 0.48
+        }
+    )
+end)
+
+--==================================================
+-- DRAG SYSTEM
+--==================================================
+
+local dragging = false
+local dragInput
+local dragStart
+local startPosition
+
+local function updateDrag(input)
+    local delta = input.Position - dragStart
+
+    local newPosition = UDim2.new(
+        startPosition.X.Scale,
+        startPosition.X.Offset + delta.X,
+        startPosition.Y.Scale,
+        startPosition.Y.Offset + delta.Y
+    )
+
+    main.Position = newPosition
+    shadow.Position = newPosition + UDim2.fromOffset(0, 6)
+end
+
+connect(main.InputBegan, function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+connect(UserInputService.InputChanged, function(input)
+    if dragging then
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            updateDrag(input)
+        end
+    end
+end)
+
+--==================================================
+-- GUI CLEANUP
+--==================================================
+
+connect(gui.Destroying, function()
+    clockRunning = false
+    cleanup()
 end)
