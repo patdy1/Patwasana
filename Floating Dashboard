@@ -1,3 +1,27 @@
+
+--[[
+    BOWKAO NETWORK DASHBOARD
+    Apple Liquid Glass / macOS Dark Edition
+
+    Features:
+    - Ping Monitor
+    - FPS Monitor
+    - Network Status
+    - Player Counter
+    - Draggable Window
+    - Collapse / Expand
+    - Close Confirmation
+    - Reopen Button
+    - Responsive Scaling
+    - Touch & Mouse Support
+    - Tween Animations
+    - Connection Cleanup
+]]
+
+--==================================================
+-- SERVICES
+--==================================================
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -5,1063 +29,1597 @@ local TweenService = game:GetService("TweenService")
 local TextService = game:GetService("TextService")
 
 local Player = Players.LocalPlayer
+
 if not Player then
-	return
+    return
 end
 
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
+--==================================================
+-- CONFIGURATION
+--==================================================
+
 local CONFIG = {
-	GuiName = "BowkaoNetworkDashboard",
-	DestroyExistingGui = true,
-	Width = 300,
-	CollapsedHeight = 52,
-	Position = UDim2.fromScale(0.5, 0.5),
-	UpdateRate = 0.25,
-	FPSSampleRate = 0.5,
-	TweenTime = 0.14,
-	FastTweenTime = 0.1,
-	CollapseTweenTime = 0.2,
-	MainColor = Color3.fromRGB(31, 33, 36),
-	HeaderColor = Color3.fromRGB(24, 26, 29),
-	CardColor = Color3.fromRGB(40, 43, 47),
-	FooterColor = Color3.fromRGB(25, 27, 30),
-	ButtonColor = Color3.fromRGB(48, 51, 55),
-	ButtonHoverColor = Color3.fromRGB(61, 64, 69),
-	ButtonPressedColor = Color3.fromRGB(76, 79, 84),
-	TextColor = Color3.fromRGB(245, 246, 248),
-	SecondaryTextColor = Color3.fromRGB(157, 161, 168),
-	MutedTextColor = Color3.fromRGB(112, 116, 123),
-	GoodColor = Color3.fromRGB(100, 255, 130),
-	WarningColor = Color3.fromRGB(255, 220, 80),
-	HighColor = Color3.fromRGB(255, 155, 70),
-	BadColor = Color3.fromRGB(255, 80, 80),
-	NeutralColor = Color3.fromRGB(160, 164, 171),
-	MainTransparency = 0.04,
-	HeaderTransparency = 0.02,
-	CardTransparency = 0.04,
-	FooterTransparency = 0.02,
-	MainStrokeTransparency = 0.78,
-	CardStrokeTransparency = 0.9,
-	ButtonStrokeTransparency = 0.88,
-	MainRadius = 11,
-	HeaderRadius = 9,
-	CardRadius = 8,
-	ButtonRadius = 7,
-	DialogRadius = 11,
-	AvatarRadius = 9,
-	OuterPadding = 8,
-	HeaderHeight = 44,
-	HeaderContentGap = 8,
-	CardHeight = 57,
-	CardGap = 8,
-	ContentBottomGap = 8,
-	FooterHeight = 24,
-	MobileScale = 0.84,
-	SmallScale = 0.9,
-	TabletScale = 0.96,
-	DesktopScale = 1,
-	ScreenPadding = 7,
-	ReopenEnabled = true,
-	ScrollBarThickness = 0,
-	ScrollIndicatorSidePadding = 8,
-	ScrollIndicatorBottomPadding = 3,
-	ScrollIndicatorHeight = 4,
-	ScrollIndicatorMinimumWidth = 18,
-	UsernameMaxTextSize = 12,
-	UsernameMinTextSize = 8,
+    GuiName = "BowkaoNetworkDashboard",
+    DestroyExistingGui = true,
+
+    Width = 320,
+    CollapsedHeight = 58,
+    Position = UDim2.fromScale(0.5, 0.5),
+
+    UpdateRate = 0.25,
+    FPSSampleRate = 0.5,
+
+    TweenTime = 0.18,
+    FastTweenTime = 0.12,
+    CollapseTweenTime = 0.24,
+
+    -- Liquid Glass Colors
+    MainColor = Color3.fromRGB(25, 27, 31),
+    HeaderColor = Color3.fromRGB(35, 38, 43),
+    CardColor = Color3.fromRGB(43, 46, 52),
+    FooterColor = Color3.fromRGB(34, 37, 42),
+
+    ButtonColor = Color3.fromRGB(54, 58, 65),
+    ButtonHoverColor = Color3.fromRGB(69, 74, 82),
+    ButtonPressedColor = Color3.fromRGB(83, 89, 98),
+
+    TextColor = Color3.fromRGB(250, 250, 252),
+    SecondaryTextColor = Color3.fromRGB(166, 171, 181),
+    MutedTextColor = Color3.fromRGB(116, 122, 133),
+
+    GoodColor = Color3.fromRGB(112, 225, 153),
+    WarningColor = Color3.fromRGB(255, 211, 105),
+    HighColor = Color3.fromRGB(255, 165, 105),
+    BadColor = Color3.fromRGB(255, 105, 105),
+    NeutralColor = Color3.fromRGB(165, 170, 180),
+
+    MainTransparency = 0.08,
+    HeaderTransparency = 0.12,
+    CardTransparency = 0.14,
+    FooterTransparency = 0.12,
+
+    MainStrokeTransparency = 0.72,
+    CardStrokeTransparency = 0.82,
+    ButtonStrokeTransparency = 0.78,
+
+    MainRadius = 20,
+    HeaderRadius = 15,
+    CardRadius = 15,
+    ButtonRadius = 12,
+    DialogRadius = 19,
+    AvatarRadius = 12,
+
+    OuterPadding = 10,
+    HeaderHeight = 48,
+    HeaderContentGap = 10,
+    CardHeight = 64,
+    CardGap = 9,
+    ContentBottomGap = 10,
+    FooterHeight = 28,
+
+    MobileScale = 0.84,
+    SmallScale = 0.90,
+    TabletScale = 0.96,
+    DesktopScale = 1,
+
+    ScreenPadding = 8,
+    ReopenEnabled = true,
+
+    ScrollBarThickness = 0,
+    ScrollIndicatorSidePadding = 8,
+    ScrollIndicatorBottomPadding = 3,
+    ScrollIndicatorHeight = 4,
+    ScrollIndicatorMinimumWidth = 18,
+
+    UsernameMaxTextSize = 13,
+    UsernameMinTextSize = 8,
 }
 
+--==================================================
+-- LAYOUT
+--==================================================
+
 local LAYOUT = {}
-LAYOUT.ContentWidth = CONFIG.Width - (CONFIG.OuterPadding * 2)
+
+LAYOUT.ContentWidth = CONFIG.Width - CONFIG.OuterPadding * 2
 LAYOUT.CardWidth = (LAYOUT.ContentWidth - CONFIG.CardGap) / 2
-LAYOUT.ContentHeight = (CONFIG.CardHeight * 2) + CONFIG.CardGap
-LAYOUT.ContentTop = CONFIG.OuterPadding + CONFIG.HeaderHeight + CONFIG.HeaderContentGap
-LAYOUT.FooterTop = LAYOUT.ContentTop + LAYOUT.ContentHeight + CONFIG.ContentBottomGap
-LAYOUT.CalculatedHeight = LAYOUT.FooterTop + CONFIG.FooterHeight + CONFIG.OuterPadding
+
+LAYOUT.ContentHeight =
+    CONFIG.CardHeight * 2 + CONFIG.CardGap
+
+LAYOUT.ContentTop =
+    CONFIG.OuterPadding +
+    CONFIG.HeaderHeight +
+    CONFIG.HeaderContentGap
+
+LAYOUT.FooterTop =
+    LAYOUT.ContentTop +
+    LAYOUT.ContentHeight +
+    CONFIG.ContentBottomGap
+
+LAYOUT.CalculatedHeight =
+    LAYOUT.FooterTop +
+    CONFIG.FooterHeight +
+    CONFIG.OuterPadding
+
 LAYOUT.ExpandedHeight = LAYOUT.CalculatedHeight
 
+--==================================================
+-- STATE
+--==================================================
+
 local State = {
-	Destroyed = false,
-	Collapsed = false,
-	ConfirmVisible = false,
-	DashboardVisible = true,
-	Dragging = false,
-	DragStart = nil,
-	StartCenter = nil,
-	FPS = nil,
-	FrameCounter = 0,
-	FPSTimer = 0,
-	LastPing = false,
-	LastFPS = false,
-	LastPlayerCount = false,
-	LastMaxPlayers = false,
-	CurrentCamera = nil,
-	ViewportUpdateQueued = false,
-	ScrollUpdateQueued = false,
-	UpdateRunning = false,
+    Destroyed = false,
+    Collapsed = false,
+    ConfirmVisible = false,
+    DashboardVisible = true,
+
+    Dragging = false,
+    DragStart = nil,
+    StartCenter = nil,
+
+    FPS = nil,
+    FrameCounter = 0,
+    FPSTimer = 0,
+
+    LastPing = false,
+    LastFPS = false,
+    LastPlayerCount = false,
+    LastMaxPlayers = false,
+
+    ViewportUpdateQueued = false,
+    ScrollUpdateQueued = false,
 }
 
 local Connections = {}
 local ActiveTweens = {}
 local ButtonStates = {}
 local ButtonScales = {}
+
 local CameraViewportConnection = nil
 local AnimationToken = 0
 
+--==================================================
+-- CONNECTION MANAGEMENT
+--==================================================
+
 local function disconnectConnection(connection)
-	if connection and connection.Connected then
-		connection:Disconnect()
-	end
+    if connection and connection.Connected then
+        connection:Disconnect()
+    end
 end
 
 local function addConnection(connection)
-	if not connection then
-		return nil
-	end
-	if State.Destroyed then
-		disconnectConnection(connection)
-		return nil
-	end
-	table.insert(Connections, connection)
-	return connection
+    if not connection then
+        return nil
+    end
+
+    if State.Destroyed then
+        disconnectConnection(connection)
+        return nil
+    end
+
+    table.insert(Connections, connection)
+    return connection
 end
 
 local function connect(signal, callback)
-	if State.Destroyed or not signal then
-		return nil
-	end
-	return addConnection(signal:Connect(callback))
+    if State.Destroyed or not signal then
+        return nil
+    end
+
+    return addConnection(signal:Connect(callback))
 end
 
 local function disconnectAll()
-	for index = #Connections, 1, -1 do
-		disconnectConnection(Connections[index])
-		Connections[index] = nil
-	end
+    for index = #Connections, 1, -1 do
+        disconnectConnection(Connections[index])
+        Connections[index] = nil
+    end
 end
 
 local function disconnectCameraViewport()
-	if CameraViewportConnection then
-		disconnectConnection(CameraViewportConnection)
-		CameraViewportConnection = nil
-	end
+    if CameraViewportConnection then
+        disconnectConnection(CameraViewportConnection)
+        CameraViewportConnection = nil
+    end
 end
+
+--==================================================
+-- TWEEN SYSTEM
+--==================================================
 
 local function stopTween(object)
-	if not object then
-		return
-	end
-	local entry = ActiveTweens[object]
-	if not entry then
-		return
-	end
-	if entry.Connection then
-		disconnectConnection(entry.Connection)
-		entry.Connection = nil
-	end
-	if entry.Tween then
-		entry.Tween:Cancel()
-		entry.Tween = nil
-	end
-	ActiveTweens[object] = nil
+    if not object then
+        return
+    end
+
+    local entry = ActiveTweens[object]
+
+    if not entry then
+        return
+    end
+
+    if entry.Connection then
+        disconnectConnection(entry.Connection)
+        entry.Connection = nil
+    end
+
+    if entry.Tween then
+        entry.Tween:Cancel()
+        entry.Tween = nil
+    end
+
+    ActiveTweens[object] = nil
 end
 
-local function playTween(object, properties, duration, easingStyle, easingDirection)
-	if State.Destroyed then
-		return nil
-	end
-	if not object or not object.Parent then
-		return nil
-	end
-	stopTween(object)
-	local success, tween = pcall(function()
-		return TweenService:Create(
-			object,
-			TweenInfo.new(
-				duration or CONFIG.TweenTime,
-				easingStyle or Enum.EasingStyle.Quart,
-				easingDirection or Enum.EasingDirection.Out
-			),
-			properties
-		)
-	end)
-	if not success or not tween then
-		return nil
-	end
-	local entry = {
-		Tween = tween,
-		Connection = nil,
-	}
-	ActiveTweens[object] = entry
-	entry.Connection = tween.Completed:Connect(function()
-		local current = ActiveTweens[object]
-		if current ~= entry then
-			return
-		end
-		if entry.Connection then
-			disconnectConnection(entry.Connection)
-			entry.Connection = nil
-		end
-		ActiveTweens[object] = nil
-	end)
-	tween:Play()
-	return tween
+local function playTween(
+    object,
+    properties,
+    duration,
+    easingStyle,
+    easingDirection
+)
+    if State.Destroyed or not object or not object.Parent then
+        return nil
+    end
+
+    stopTween(object)
+
+    local success, tween = pcall(function()
+        return TweenService:Create(
+            object,
+            TweenInfo.new(
+                duration or CONFIG.TweenTime,
+                easingStyle or Enum.EasingStyle.Quart,
+                easingDirection or Enum.EasingDirection.Out
+            ),
+            properties
+        )
+    end)
+
+    if not success or not tween then
+        return nil
+    end
+
+    local entry = {
+        Tween = tween,
+        Connection = nil,
+    }
+
+    ActiveTweens[object] = entry
+
+    entry.Connection = tween.Completed:Connect(function()
+        if ActiveTweens[object] ~= entry then
+            return
+        end
+
+        if entry.Connection then
+            disconnectConnection(entry.Connection)
+        end
+
+        ActiveTweens[object] = nil
+    end)
+
+    tween:Play()
+
+    return tween
 end
 
 local function waitForTween(tween, callback)
-	if not tween or State.Destroyed then
-		return
-	end
-	local connection
-	connection = tween.Completed:Connect(function(playbackState)
-		if connection then
-			disconnectConnection(connection)
-			connection = nil
-		end
-		if State.Destroyed then
-			return
-		end
-		if playbackState ~= Enum.PlaybackState.Completed then
-			return
-		end
-		if callback then
-			callback()
-		end
-	end)
+    if not tween or State.Destroyed then
+        return
+    end
+
+    local connection
+
+    connection = tween.Completed:Connect(function(playbackState)
+        disconnectConnection(connection)
+        connection = nil
+
+        if State.Destroyed then
+            return
+        end
+
+        if playbackState ~= Enum.PlaybackState.Completed then
+            return
+        end
+
+        if callback then
+            callback()
+        end
+    end)
 end
 
 local function cancelAllTweens()
-	for object, entry in pairs(ActiveTweens) do
-		if entry then
-			if entry.Connection then
-				disconnectConnection(entry.Connection)
-				entry.Connection = nil
-			end
-			if entry.Tween then
-				entry.Tween:Cancel()
-				entry.Tween = nil
-			end
-		end
-		ActiveTweens[object] = nil
-	end
+    for object, entry in pairs(ActiveTweens) do
+        if entry.Connection then
+            disconnectConnection(entry.Connection)
+        end
+
+        if entry.Tween then
+            entry.Tween:Cancel()
+        end
+
+        ActiveTweens[object] = nil
+    end
 end
 
+--==================================================
+-- UI HELPERS
+--==================================================
+
 local function createCorner(parent, radius)
-	local corner = Instance.new("UICorner")
-	corner.Name = "Corner"
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = parent
-	return corner
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius)
+    corner.Parent = parent
+    return corner
 end
 
 local function createStroke(parent, transparency, thickness)
-	local stroke = Instance.new("UIStroke")
-	stroke.Name = "Border"
-	stroke.Color = Color3.fromRGB(255, 255, 255)
-	stroke.Transparency = transparency
-	stroke.Thickness = thickness or 1
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = parent
-	return stroke
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(255, 255, 255)
+    stroke.Transparency = transparency
+    stroke.Thickness = thickness or 1
+    stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+    stroke.Parent = parent
+
+    return stroke
 end
 
-local function createLabel(parent, name, text, size, position, textSize)
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.Size = size
-	label.Position = position
-	label.BackgroundTransparency = 1
-	label.BorderSizePixel = 0
-	label.Text = text
-	label.TextColor3 = CONFIG.TextColor
-	label.TextSize = textSize or 12
-	label.Font = Enum.Font.Gotham
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextYAlignment = Enum.TextYAlignment.Center
-	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.RichText = false
-	label.Active = false
-	label.Selectable = false
-	label.Parent = parent
-	return label
+local function createGradient(parent, color1, color2, rotation)
+    local gradient = Instance.new("UIGradient")
+
+    gradient.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, color1),
+        ColorSequenceKeypoint.new(1, color2),
+    })
+
+    gradient.Rotation = rotation or 90
+    gradient.Parent = parent
+
+    return gradient
+end
+
+local function createLabel(
+    parent,
+    name,
+    text,
+    size,
+    position,
+    textSize
+)
+    local label = Instance.new("TextLabel")
+
+    label.Name = name
+    label.Size = size
+    label.Position = position
+
+    label.BackgroundTransparency = 1
+    label.BorderSizePixel = 0
+
+    label.Text = text
+    label.TextColor3 = CONFIG.TextColor
+    label.TextSize = textSize or 12
+
+    label.Font = Enum.Font.Gotham
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.TextYAlignment = Enum.TextYAlignment.Center
+
+    label.TextTruncate = Enum.TextTruncate.AtEnd
+    label.RichText = false
+
+    label.Active = false
+    label.Selectable = false
+
+    label.Parent = parent
+
+    return label
 end
 
 local function createButton(name, text, position, parent, size)
-	local button = Instance.new("TextButton")
-	button.Name = name
-	button.Size = size or UDim2.fromOffset(28, 28)
-	button.Position = position
-	button.BackgroundColor3 = CONFIG.ButtonColor
-	button.BackgroundTransparency = 0
-	button.BorderSizePixel = 0
-	button.Text = text
-	button.TextColor3 = CONFIG.TextColor
-	button.TextSize = 14
-	button.Font = Enum.Font.GothamBold
-	button.AutoButtonColor = false
-	button.Active = true
-	button.Selectable = true
-	button.ZIndex = 20
-	button.Parent = parent
-	createCorner(button, CONFIG.ButtonRadius)
-	createStroke(button, CONFIG.ButtonStrokeTransparency)
-	local scale = Instance.new("UIScale")
-	scale.Name = "InteractionScale"
-	scale.Scale = 1
-	scale.Parent = button
-	ButtonScales[button] = scale
-	return button
+    local button = Instance.new("TextButton")
+
+    button.Name = name
+    button.Size = size or UDim2.fromOffset(28, 28)
+    button.Position = position
+
+    button.BackgroundColor3 = CONFIG.ButtonColor
+    button.BorderSizePixel = 0
+
+    button.Text = text
+    button.TextColor3 = CONFIG.TextColor
+    button.TextSize = 14
+    button.Font = Enum.Font.GothamBold
+
+    button.AutoButtonColor = false
+    button.Active = true
+    button.Selectable = true
+    button.ZIndex = 20
+
+    button.Parent = parent
+
+    createCorner(button, CONFIG.ButtonRadius)
+    createStroke(button, CONFIG.ButtonStrokeTransparency)
+
+    createGradient(
+        button,
+        Color3.fromRGB(75, 80, 90),
+        Color3.fromRGB(43, 46, 53),
+        90
+    )
+
+    local scale = Instance.new("UIScale")
+    scale.Name = "InteractionScale"
+    scale.Scale = 1
+    scale.Parent = button
+
+    ButtonScales[button] = scale
+
+    return button
 end
+
+--==================================================
+-- REMOVE OLD GUI
+--==================================================
 
 if CONFIG.DestroyExistingGui then
-	local oldGui = PlayerGui:FindFirstChild(CONFIG.GuiName)
-	if oldGui then
-		oldGui:Destroy()
-	end
+    local oldGui = PlayerGui:FindFirstChild(CONFIG.GuiName)
+
+    if oldGui then
+        oldGui:Destroy()
+    end
 end
 
+--==================================================
+-- SCREEN GUI
+--==================================================
+
 local ScreenGui = Instance.new("ScreenGui")
+
 ScreenGui.Name = CONFIG.GuiName
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = false
 ScreenGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.DisplayOrder = 999999
+
 ScreenGui.Parent = PlayerGui
 
+--==================================================
+-- MAIN WINDOW
+--==================================================
+
 local Main = Instance.new("Frame")
+
 Main.Name = "Main"
-Main.Size = UDim2.fromOffset(CONFIG.Width, LAYOUT.ExpandedHeight)
+Main.Size = UDim2.fromOffset(
+    CONFIG.Width,
+    LAYOUT.ExpandedHeight
+)
+
 Main.AnchorPoint = Vector2.new(0.5, 0.5)
 Main.Position = CONFIG.Position
+
 Main.BackgroundColor3 = CONFIG.MainColor
 Main.BackgroundTransparency = CONFIG.MainTransparency
+
 Main.BorderSizePixel = 0
 Main.Active = true
 Main.ClipsDescendants = true
 Main.ZIndex = 10
+
 Main.Parent = ScreenGui
+
 createCorner(Main, CONFIG.MainRadius)
 createStroke(Main, CONFIG.MainStrokeTransparency)
+
+createGradient(
+    Main,
+    Color3.fromRGB(48, 52, 60),
+    Color3.fromRGB(22, 24, 28),
+    45
+)
+
+local MainHighlight = Instance.new("Frame")
+
+MainHighlight.Name = "GlassHighlight"
+MainHighlight.Size = UDim2.new(1, -2, 0, 1)
+MainHighlight.Position = UDim2.fromOffset(1, 1)
+
+MainHighlight.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+MainHighlight.BackgroundTransparency = 0.72
+
+MainHighlight.BorderSizePixel = 0
+MainHighlight.ZIndex = 11
+
+MainHighlight.Parent = Main
 
 local UIScale = Instance.new("UIScale")
 UIScale.Name = "ResponsiveScale"
 UIScale.Scale = CONFIG.DesktopScale
 UIScale.Parent = Main
 
+--==================================================
+-- HEADER
+--==================================================
+
 local Header = Instance.new("Frame")
+
 Header.Name = "Header"
-Header.Size = UDim2.new(1, -(CONFIG.OuterPadding * 2), 0, CONFIG.HeaderHeight)
-Header.Position = UDim2.fromOffset(CONFIG.OuterPadding, CONFIG.OuterPadding)
+Header.Size = UDim2.new(
+    1,
+    -(CONFIG.OuterPadding * 2),
+    0,
+    CONFIG.HeaderHeight
+)
+
+Header.Position = UDim2.fromOffset(
+    CONFIG.OuterPadding,
+    CONFIG.OuterPadding
+)
+
 Header.BackgroundColor3 = CONFIG.HeaderColor
 Header.BackgroundTransparency = CONFIG.HeaderTransparency
+
 Header.BorderSizePixel = 0
-Header.ZIndex = 11
+Header.ZIndex = 12
 Header.Parent = Main
+
 createCorner(Header, CONFIG.HeaderRadius)
+createStroke(Header, 0.88, 1)
+
+createGradient(
+    Header,
+    Color3.fromRGB(65, 70, 80),
+    Color3.fromRGB(35, 38, 44),
+    90
+)
+
+--==================================================
+-- AVATAR
+--==================================================
 
 local AvatarFrame = Instance.new("Frame")
+
 AvatarFrame.Name = "PlayerAvatar"
-AvatarFrame.Size = UDim2.fromOffset(32, 32)
-AvatarFrame.Position = UDim2.fromOffset(7, 6)
+AvatarFrame.Size = UDim2.fromOffset(34, 34)
+AvatarFrame.Position = UDim2.fromOffset(7, 7)
+
 AvatarFrame.BackgroundColor3 = CONFIG.ButtonColor
 AvatarFrame.BorderSizePixel = 0
 AvatarFrame.ClipsDescendants = true
-AvatarFrame.ZIndex = 13
+
+AvatarFrame.ZIndex = 14
 AvatarFrame.Parent = Header
+
 createCorner(AvatarFrame, CONFIG.AvatarRadius)
-createStroke(AvatarFrame, CONFIG.ButtonStrokeTransparency)
+createStroke(AvatarFrame, 0.78)
 
 local AvatarImage = Instance.new("ImageLabel")
+
 AvatarImage.Name = "Avatar"
 AvatarImage.Size = UDim2.fromScale(1, 1)
 AvatarImage.Position = UDim2.fromScale(0, 0)
+
 AvatarImage.BackgroundTransparency = 1
 AvatarImage.BorderSizePixel = 0
+
 AvatarImage.ScaleType = Enum.ScaleType.Crop
-AvatarImage.ZIndex = 14
+AvatarImage.ZIndex = 15
+
 AvatarImage.Parent = AvatarFrame
 createCorner(AvatarImage, CONFIG.AvatarRadius)
 
 local function getAvatarImage()
-	local success, image = pcall(function()
-		return Players:GetUserThumbnailAsync(
-			Player.UserId,
-			Enum.ThumbnailType.HeadShot,
-			Enum.ThumbnailSize.Size420x420
-		)
-	end)
-	if success and typeof(image) == "string" and image ~= "" then
-		return image
-	end
-	return string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=420&h=420", Player.UserId)
+    local success, image = pcall(function()
+        return Players:GetUserThumbnailAsync(
+            Player.UserId,
+            Enum.ThumbnailType.HeadShot,
+            Enum.ThumbnailSize.Size420x420
+        )
+    end)
+
+    if success and typeof(image) == "string" and image ~= "" then
+        return image
+    end
+
+    return string.format(
+        "rbxthumb://type=AvatarHeadShot&id=%d&w=420&h=420",
+        Player.UserId
+    )
 end
 
 AvatarImage.Image = getAvatarImage()
 
+--==================================================
+-- HEADER TEXT
+--==================================================
+
 local DragArea = Instance.new("TextButton")
+
 DragArea.Name = "DragArea"
-DragArea.Size = UDim2.new(1, -138, 1, 0)
-DragArea.Position = UDim2.fromOffset(43, 0)
+DragArea.Size = UDim2.new(1, -145, 1, 0)
+DragArea.Position = UDim2.fromOffset(48, 0)
+
 DragArea.BackgroundTransparency = 1
 DragArea.BorderSizePixel = 0
+
 DragArea.Text = ""
 DragArea.AutoButtonColor = false
 DragArea.Active = true
 DragArea.Selectable = false
-DragArea.ZIndex = 12
+
+DragArea.ZIndex = 13
 DragArea.Parent = Header
 
 local Title = createLabel(
-	DragArea,
-	"Title",
-	Player.Name,
-	UDim2.new(1, -6, 0, 18),
-	UDim2.fromOffset(2, 5),
-	12
+    DragArea,
+    "Title",
+    Player.Name,
+    UDim2.new(1, -6, 0, 19),
+    UDim2.fromOffset(2, 5),
+    13
 )
+
 Title.Font = Enum.Font.GothamBold
-Title.ZIndex = 14
-Title.TextTruncate = Enum.TextTruncate.AtEnd
+Title.ZIndex = 15
 
 local Subtitle = createLabel(
-	DragArea,
-	"Subtitle",
-	"PREMIUM PERFORMANCE HUD",
-	UDim2.new(1, -6, 0, 12),
-	UDim2.fromOffset(2, 25),
-	8
+    DragArea,
+    "Subtitle",
+    "BOWKAO NETWORK",
+    UDim2.new(1, -6, 0, 12),
+    UDim2.fromOffset(2, 27),
+    8
 )
+
 Subtitle.TextColor3 = CONFIG.SecondaryTextColor
-Subtitle.ZIndex = 14
+Subtitle.Font = Enum.Font.GothamMedium
+Subtitle.ZIndex = 15
 
 local LiveDot = Instance.new("Frame")
+
 LiveDot.Name = "LiveDot"
 LiveDot.Size = UDim2.fromOffset(6, 6)
-LiveDot.Position = UDim2.fromOffset(190, 19)
+LiveDot.Position = UDim2.fromOffset(186, 21)
+
 LiveDot.BackgroundColor3 = CONFIG.GoodColor
 LiveDot.BorderSizePixel = 0
-LiveDot.ZIndex = 14
+
+LiveDot.ZIndex = 15
 LiveDot.Parent = Header
+
 createCorner(LiveDot, 6)
 
 local LiveText = createLabel(
-	Header,
-	"LiveText",
-	"LIVE",
-	UDim2.fromOffset(26, 14),
-	UDim2.fromOffset(200, 14),
-	8
+    Header,
+    "LiveText",
+    "LIVE",
+    UDim2.fromOffset(26, 14),
+    UDim2.fromOffset(196, 17),
+    8
 )
+
 LiveText.TextColor3 = CONFIG.GoodColor
-LiveText.TextXAlignment = Enum.TextXAlignment.Left
 LiveText.Font = Enum.Font.GothamBold
-LiveText.ZIndex = 14
+LiveText.ZIndex = 15
+
+--==================================================
+-- HEADER BUTTONS
+--==================================================
 
 local Collapse = createButton(
-	"Collapse",
-	"—",
-	UDim2.fromOffset(227, 8),
-	Header,
-	UDim2.fromOffset(23, 28)
+    "Collapse",
+    "—",
+    UDim2.fromOffset(244, 10),
+    Header,
+    UDim2.fromOffset(23, 28)
 )
 
 local Close = createButton(
-	"Close",
-	"×",
-	UDim2.fromOffset(253, 8),
-	Header,
-	UDim2.fromOffset(23, 28)
+    "Close",
+    "×",
+    UDim2.fromOffset(272, 10),
+    Header,
+    UDim2.fromOffset(23, 28)
 )
-Close.TextSize = 16
+
+Close.TextSize = 17
+
+--==================================================
+-- USERNAME
+--==================================================
 
 local function updateUsernameDisplay()
-	if State.Destroyed then
-		return
-	end
-	if not Title or not Title.Parent then
-		return
-	end
-	local username = Player.Name
-	if typeof(username) ~= "string" or username == "" then
-		username = "PLAYER"
-	end
-	Title.Text = username
-	Title.Size = UDim2.new(1, -6, 0, 18)
-	Title.Position = UDim2.fromOffset(2, 5)
-	Title.TextXAlignment = Enum.TextXAlignment.Left
-	Title.TextTruncate = Enum.TextTruncate.AtEnd
-	Title.Font = Enum.Font.GothamBold
-	local headerWidth = CONFIG.Width - (CONFIG.OuterPadding * 2)
-	local dragWidth = headerWidth - 138
-	local titleWidth = math.max(1, dragWidth - 6)
-	local selectedSize = CONFIG.UsernameMinTextSize
-	for textSize = CONFIG.UsernameMaxTextSize, CONFIG.UsernameMinTextSize, -1 do
-		local success, bounds = pcall(function()
-			return TextService:GetTextSize(
-				username,
-				textSize,
-				Enum.Font.GothamBold,
-				Vector2.new(titleWidth, 18)
-			)
-		end)
-		if success and bounds and bounds.X <= titleWidth then
-			selectedSize = textSize
-			break
-		end
-	end
-	Title.TextSize = selectedSize
+    if State.Destroyed or not Title or not Title.Parent then
+        return
+    end
+
+    local username = Player.Name
+
+    if typeof(username) ~= "string" or username == "" then
+        username = "PLAYER"
+    end
+
+    Title.Text = username
+
+    local headerWidth = CONFIG.Width - CONFIG.OuterPadding * 2
+    local dragWidth = headerWidth - 145
+    local titleWidth = math.max(1, dragWidth - 6)
+
+    local selectedSize = CONFIG.UsernameMinTextSize
+
+    for textSize = CONFIG.UsernameMaxTextSize,
+        CONFIG.UsernameMinTextSize, -1 do
+
+        local success, bounds = pcall(function()
+            return TextService:GetTextSize(
+                username,
+                textSize,
+                Enum.Font.GothamBold,
+                Vector2.new(titleWidth, 19)
+            )
+        end)
+
+        if success and bounds and bounds.X <= titleWidth then
+            selectedSize = textSize
+            break
+        end
+    end
+
+    Title.TextSize = selectedSize
 end
 
 updateUsernameDisplay()
+
 connect(Player:GetPropertyChangedSignal("Name"), updateUsernameDisplay)
 
+--==================================================
+-- CONTENT SCROLLING FRAME
+--==================================================
+
 local Content = Instance.new("ScrollingFrame")
+
 Content.Name = "Content"
-Content.Size = UDim2.new(1, -(CONFIG.OuterPadding * 2), 0, LAYOUT.ContentHeight)
-Content.Position = UDim2.fromOffset(CONFIG.OuterPadding, LAYOUT.ContentTop)
+
+Content.Size = UDim2.new(
+    1,
+    -(CONFIG.OuterPadding * 2),
+    0,
+    LAYOUT.ContentHeight
+)
+
+Content.Position = UDim2.fromOffset(
+    CONFIG.OuterPadding,
+    LAYOUT.ContentTop
+)
+
 Content.BackgroundTransparency = 1
 Content.BorderSizePixel = 0
-Content.CanvasSize = UDim2.fromOffset(LAYOUT.ContentWidth, LAYOUT.ContentHeight)
+
+Content.CanvasSize = UDim2.fromOffset(
+    LAYOUT.ContentWidth,
+    LAYOUT.ContentHeight
+)
+
 Content.CanvasPosition = Vector2.zero
 Content.ScrollBarThickness = CONFIG.ScrollBarThickness
 Content.ScrollBarImageTransparency = 1
+
 Content.ScrollingDirection = Enum.ScrollingDirection.Y
 Content.ElasticBehavior = Enum.ElasticBehavior.Always
+
 Content.ScrollingEnabled = true
 Content.Active = true
-Content.ZIndex = 11
+Content.ZIndex = 12
+
 Content.Parent = Main
 
+--==================================================
+-- SCROLL INDICATOR
+--==================================================
+
 local ScrollIndicator = Instance.new("Frame")
+
 ScrollIndicator.Name = "ScrollIndicator"
+
 ScrollIndicator.AnchorPoint = Vector2.new(0, 1)
-ScrollIndicator.Position = UDim2.new(0, CONFIG.ScrollIndicatorSidePadding, 1, -CONFIG.ScrollIndicatorBottomPadding)
-ScrollIndicator.Size = UDim2.fromOffset(0, CONFIG.ScrollIndicatorHeight)
+
+ScrollIndicator.Position = UDim2.new(
+    0,
+    CONFIG.ScrollIndicatorSidePadding,
+    1,
+    -CONFIG.ScrollIndicatorBottomPadding
+)
+
+ScrollIndicator.Size = UDim2.fromOffset(
+    0,
+    CONFIG.ScrollIndicatorHeight
+)
+
 ScrollIndicator.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-ScrollIndicator.BackgroundTransparency = 0
+ScrollIndicator.BackgroundTransparency = 0.15
+
 ScrollIndicator.BorderSizePixel = 0
 ScrollIndicator.Visible = false
+
 ScrollIndicator.Active = false
 ScrollIndicator.Selectable = false
 ScrollIndicator.ZIndex = 30
+
 ScrollIndicator.Parent = Content
+
 createCorner(ScrollIndicator, CONFIG.ScrollIndicatorHeight)
 
-local function getScrollMetrics()
-	if State.Destroyed then
-		return nil
-	end
-	if not Content or not Content.Parent then
-		return nil
-	end
-	local visibleHeight = Content.AbsoluteSize.Y
-	local contentHeight = math.max(Content.AbsoluteCanvasSize.Y, 0)
-	local currentScroll = math.max(Content.CanvasPosition.Y, 0)
-	local maximumScroll = math.max(contentHeight - visibleHeight, 0)
-	return {
-		VisibleHeight = visibleHeight,
-		ContentHeight = contentHeight,
-		CurrentScroll = currentScroll,
-		MaximumScroll = maximumScroll,
-	}
-end
-
 local function updateScrollIndicator()
-	if State.Destroyed then
-		return
-	end
-	if not Content or not Content.Parent or not ScrollIndicator or not ScrollIndicator.Parent then
-		return
-	end
-	local metrics = getScrollMetrics()
-	if not metrics then
-		return
-	end
-	local visibleHeight = metrics.VisibleHeight
-	local contentHeight = metrics.ContentHeight
-	local currentScroll = metrics.CurrentScroll
-	local maximumScroll = metrics.MaximumScroll
-	if visibleHeight <= 0 or contentHeight <= visibleHeight + 0.01 or maximumScroll <= 0.01 then
-		ScrollIndicator.Visible = false
-		return
-	end
-	local trackWidth = math.max(Content.AbsoluteSize.X - (CONFIG.ScrollIndicatorSidePadding * 2), 1)
-	local proportionalWidth = trackWidth * (visibleHeight / contentHeight)
-	local indicatorWidth = math.clamp(proportionalWidth, CONFIG.ScrollIndicatorMinimumWidth, trackWidth)
-	local movableRange = math.max(trackWidth - indicatorWidth, 0)
-	local scrollRatio = math.clamp(currentScroll / maximumScroll, 0, 1)
-	local indicatorOffset = movableRange * scrollRatio
-	ScrollIndicator.Size = UDim2.fromOffset(indicatorWidth, CONFIG.ScrollIndicatorHeight)
-	ScrollIndicator.Position = UDim2.new(
-		0,
-		CONFIG.ScrollIndicatorSidePadding + indicatorOffset,
-		1,
-		-CONFIG.ScrollIndicatorBottomPadding
-	)
-	ScrollIndicator.Visible = true
+    if State.Destroyed or not Content.Parent then
+        return
+    end
+
+    local visibleHeight = Content.AbsoluteSize.Y
+    local contentHeight = Content.AbsoluteCanvasSize.Y
+
+    local currentScroll = math.max(Content.CanvasPosition.Y, 0)
+    local maximumScroll = math.max(contentHeight - visibleHeight, 0)
+
+    if visibleHeight <= 0
+        or contentHeight <= visibleHeight + 0.01
+        or maximumScroll <= 0.01 then
+
+        ScrollIndicator.Visible = false
+        return
+    end
+
+    local trackWidth = math.max(
+        Content.AbsoluteSize.X -
+        CONFIG.ScrollIndicatorSidePadding * 2,
+        1
+    )
+
+    local proportionalWidth =
+        trackWidth * (visibleHeight / contentHeight)
+
+    local indicatorWidth = math.clamp(
+        proportionalWidth,
+        CONFIG.ScrollIndicatorMinimumWidth,
+        trackWidth
+    )
+
+    local movableRange = math.max(
+        trackWidth - indicatorWidth,
+        0
+    )
+
+    local scrollRatio = math.clamp(
+        currentScroll / maximumScroll,
+        0,
+        1
+    )
+
+    local indicatorOffset = movableRange * scrollRatio
+
+    ScrollIndicator.Size = UDim2.fromOffset(
+        indicatorWidth,
+        CONFIG.ScrollIndicatorHeight
+    )
+
+    ScrollIndicator.Position = UDim2.new(
+        0,
+        CONFIG.ScrollIndicatorSidePadding + indicatorOffset,
+        1,
+        -CONFIG.ScrollIndicatorBottomPadding
+    )
+
+    ScrollIndicator.Visible = true
 end
 
 local function queueScrollIndicatorUpdate()
-	if State.Destroyed then
-		return
-	end
-	if State.ScrollUpdateQueued then
-		return
-	end
-	State.ScrollUpdateQueued = true
-	task.defer(function()
-		State.ScrollUpdateQueued = false
-		if State.Destroyed then
-			return
-		end
-		updateScrollIndicator()
-	end)
+    if State.Destroyed or State.ScrollUpdateQueued then
+        return
+    end
+
+    State.ScrollUpdateQueued = true
+
+    task.defer(function()
+        State.ScrollUpdateQueued = false
+
+        if not State.Destroyed then
+            updateScrollIndicator()
+        end
+    end)
 end
 
+--==================================================
+-- CARD CREATION
+--==================================================
+
 local function createCard(name, x, y)
-	local card = Instance.new("Frame")
-	card.Name = name
-	card.Size = UDim2.fromOffset(LAYOUT.CardWidth, CONFIG.CardHeight)
-	card.Position = UDim2.fromOffset(x, y)
-	card.BackgroundColor3 = CONFIG.CardColor
-	card.BackgroundTransparency = CONFIG.CardTransparency
-	card.BorderSizePixel = 0
-	card.ZIndex = 12
-	card.Parent = Content
-	createCorner(card, CONFIG.CardRadius)
-	createStroke(card, CONFIG.CardStrokeTransparency)
-	return card
+    local card = Instance.new("Frame")
+
+    card.Name = name
+
+    card.Size = UDim2.fromOffset(
+        LAYOUT.CardWidth,
+        CONFIG.CardHeight
+    )
+
+    card.Position = UDim2.fromOffset(x, y)
+
+    card.BackgroundColor3 = CONFIG.CardColor
+    card.BackgroundTransparency = CONFIG.CardTransparency
+
+    card.BorderSizePixel = 0
+    card.ZIndex = 13
+
+    card.Parent = Content
+
+    createCorner(card, CONFIG.CardRadius)
+    createStroke(card, CONFIG.CardStrokeTransparency)
+
+    createGradient(
+        card,
+        Color3.fromRGB(59, 63, 72),
+        Color3.fromRGB(38, 41, 47),
+        90
+    )
+
+    return card
 end
 
 local function configureCardText(card, titleText, valueText, valueSize)
-	local title = createLabel(
-		card,
-		"Title",
-		titleText,
-		UDim2.new(1, -20, 0, 15),
-		UDim2.fromOffset(10, 6),
-		9
-	)
-	title.TextColor3 = CONFIG.SecondaryTextColor
-	title.Font = Enum.Font.GothamMedium
-	title.ZIndex = 14
-	local value = createLabel(
-		card,
-		"Value",
-		valueText,
-		UDim2.new(1, -20, 0, 28),
-		UDim2.fromOffset(10, 22),
-		valueSize
-	)
-	value.Font = Enum.Font.GothamBold
-	value.ZIndex = 14
-	return title, value
+    local title = createLabel(
+        card,
+        "Title",
+        titleText,
+        UDim2.new(1, -20, 0, 15),
+        UDim2.fromOffset(11, 7),
+        9
+    )
+
+    title.TextColor3 = CONFIG.SecondaryTextColor
+    title.Font = Enum.Font.GothamMedium
+    title.ZIndex = 15
+
+    local value = createLabel(
+        card,
+        "Value",
+        valueText,
+        UDim2.new(1, -20, 0, 28),
+        UDim2.fromOffset(11, 27),
+        valueSize
+    )
+
+    value.Font = Enum.Font.GothamBold
+    value.ZIndex = 15
+
+    return title, value
 end
 
 local PingCard = createCard("Ping", 0, 0)
-local _, PingValue = configureCardText(PingCard, "PING", "-- ms", 18)
 
-local FPSCard = createCard("FPS", LAYOUT.CardWidth + CONFIG.CardGap, 0)
-local _, FPSValue = configureCardText(FPSCard, "FPS", "--", 18)
+local _, PingValue = configureCardText(
+    PingCard,
+    "PING",
+    "-- ms",
+    19
+)
 
-local ConnectionCard = createCard("Connection", 0, CONFIG.CardHeight + CONFIG.CardGap)
-local _, ConnectionValue = configureCardText(ConnectionCard, "NETWORK", "CONNECTING", 11)
+local FPSCard = createCard(
+    "FPS",
+    LAYOUT.CardWidth + CONFIG.CardGap,
+    0
+)
 
-local PlayersCard = createCard("Players", LAYOUT.CardWidth + CONFIG.CardGap, CONFIG.CardHeight + CONFIG.CardGap)
-local _, PlayersValue = configureCardText(PlayersCard, "PLAYERS", "0 / 0", 15)
+local _, FPSValue = configureCardText(
+    FPSCard,
+    "FPS",
+    "--",
+    19
+)
+
+local ConnectionCard = createCard(
+    "Connection",
+    0,
+    CONFIG.CardHeight + CONFIG.CardGap
+)
+
+local _, ConnectionValue = configureCardText(
+    ConnectionCard,
+    "NETWORK",
+    "CONNECTING",
+    11
+)
+
+local PlayersCard = createCard(
+    "Players",
+    LAYOUT.CardWidth + CONFIG.CardGap,
+    CONFIG.CardHeight + CONFIG.CardGap
+)
+
+local _, PlayersValue = configureCardText(
+    PlayersCard,
+    "PLAYERS",
+    "0 / 0",
+    16
+)
+
+--==================================================
+-- CONTENT CANVAS SIZE
+--==================================================
 
 local function updateContentCanvasSize()
-	if State.Destroyed then
-		return
-	end
-	if not Content or not Content.Parent then
-		return
-	end
-	local requiredWidth = Content.AbsoluteSize.X
-	local requiredHeight = LAYOUT.ContentHeight
-	for _, child in ipairs(Content:GetChildren()) do
-		if child:IsA("GuiObject") and child ~= ScrollIndicator and child.Visible then
-			local bottom = child.Position.Y.Offset + child.AbsoluteSize.Y
-			requiredHeight = math.max(requiredHeight, bottom)
-		end
-	end
-	Content.CanvasSize = UDim2.fromOffset(math.max(requiredWidth, 0), math.max(requiredHeight, 0))
-	queueScrollIndicatorUpdate()
+    if State.Destroyed or not Content.Parent then
+        return
+    end
+
+    local requiredWidth = Content.AbsoluteSize.X
+    local requiredHeight = LAYOUT.ContentHeight
+
+    for _, child in ipairs(Content:GetChildren()) do
+        if child:IsA("GuiObject")
+            and child ~= ScrollIndicator
+            and child.Visible then
+
+            local bottom =
+                child.Position.Y.Offset + child.AbsoluteSize.Y
+
+            requiredHeight = math.max(requiredHeight, bottom)
+        end
+    end
+
+    Content.CanvasSize = UDim2.fromOffset(
+        math.max(requiredWidth, 0),
+        math.max(requiredHeight, 0)
+    )
+
+    queueScrollIndicatorUpdate()
 end
 
+--==================================================
+-- FOOTER
+--==================================================
+
 local Footer = Instance.new("Frame")
+
 Footer.Name = "Footer"
-Footer.Size = UDim2.new(1, -(CONFIG.OuterPadding * 2), 0, CONFIG.FooterHeight)
-Footer.Position = UDim2.fromOffset(CONFIG.OuterPadding, LAYOUT.FooterTop)
+
+Footer.Size = UDim2.new(
+    1,
+    -(CONFIG.OuterPadding * 2),
+    0,
+    CONFIG.FooterHeight
+)
+
+Footer.Position = UDim2.fromOffset(
+    CONFIG.OuterPadding,
+    LAYOUT.FooterTop
+)
+
 Footer.BackgroundColor3 = CONFIG.FooterColor
 Footer.BackgroundTransparency = CONFIG.FooterTransparency
+
 Footer.BorderSizePixel = 0
-Footer.ZIndex = 12
+Footer.ZIndex = 13
+
 Footer.Parent = Main
+
 createCorner(Footer, CONFIG.ButtonRadius)
 createStroke(Footer, CONFIG.CardStrokeTransparency)
 
+createGradient(
+    Footer,
+    Color3.fromRGB(49, 53, 61),
+    Color3.fromRGB(30, 33, 38),
+    90
+)
+
 local StatusDot = Instance.new("Frame")
+
 StatusDot.Name = "StatusDot"
 StatusDot.Size = UDim2.fromOffset(6, 6)
-StatusDot.Position = UDim2.fromOffset(9, 9)
+StatusDot.Position = UDim2.fromOffset(10, 11)
+
 StatusDot.BackgroundColor3 = CONFIG.NeutralColor
 StatusDot.BorderSizePixel = 0
-StatusDot.ZIndex = 14
+
+StatusDot.ZIndex = 15
 StatusDot.Parent = Footer
+
 createCorner(StatusDot, 6)
 
 local StatusText = createLabel(
-	Footer,
-	"StatusText",
-	"CONNECTING...",
-	UDim2.new(1, -28, 1, 0),
-	UDim2.fromOffset(20, 0),
-	9
+    Footer,
+    "StatusText",
+    "CONNECTING...",
+    UDim2.new(1, -30, 1, 0),
+    UDim2.fromOffset(22, 0),
+    9
 )
+
 StatusText.TextColor3 = CONFIG.SecondaryTextColor
 StatusText.Font = Enum.Font.GothamMedium
-StatusText.ZIndex = 14
+StatusText.ZIndex = 15
+
+--==================================================
+-- REOPEN BUTTON
+--==================================================
 
 local ReopenButton = Instance.new("TextButton")
+
 ReopenButton.Name = "Reopen"
-ReopenButton.Size = UDim2.fromOffset(44, 44)
+ReopenButton.Size = UDim2.fromOffset(48, 48)
+
 ReopenButton.AnchorPoint = Vector2.new(0.5, 0.5)
 ReopenButton.Position = Main.Position
+
 ReopenButton.BackgroundColor3 = CONFIG.MainColor
 ReopenButton.BackgroundTransparency = 0.02
+
 ReopenButton.BorderSizePixel = 0
+
 ReopenButton.Text = ""
 ReopenButton.AutoButtonColor = false
+
 ReopenButton.Active = true
 ReopenButton.Selectable = true
 ReopenButton.ClipsDescendants = true
+
 ReopenButton.Visible = false
 ReopenButton.ZIndex = 20
+
 ReopenButton.Parent = ScreenGui
-createCorner(ReopenButton, 12)
+
+createCorner(ReopenButton, 16)
 createStroke(ReopenButton, CONFIG.MainStrokeTransparency)
 
+createGradient(
+    ReopenButton,
+    Color3.fromRGB(64, 69, 79),
+    Color3.fromRGB(27, 30, 36),
+    90
+)
+
 local ReopenAvatar = Instance.new("ImageLabel")
+
 ReopenAvatar.Name = "Avatar"
-ReopenAvatar.Size = UDim2.fromOffset(30, 30)
+ReopenAvatar.Size = UDim2.fromOffset(32, 32)
+
 ReopenAvatar.AnchorPoint = Vector2.new(0.5, 0.5)
 ReopenAvatar.Position = UDim2.fromScale(0.5, 0.5)
+
 ReopenAvatar.BackgroundTransparency = 1
 ReopenAvatar.BorderSizePixel = 0
+
 ReopenAvatar.ScaleType = Enum.ScaleType.Crop
 ReopenAvatar.Image = AvatarImage.Image
+
 ReopenAvatar.ZIndex = 21
 ReopenAvatar.Parent = ReopenButton
-createCorner(ReopenAvatar, 8)
+
+createCorner(ReopenAvatar, 11)
+
+--==================================================
+-- CONFIRMATION DIALOG
+--==================================================
 
 local ConfirmOverlay = Instance.new("TextButton")
+
 ConfirmOverlay.Name = "CloseConfirmation"
+
 ConfirmOverlay.Size = UDim2.fromScale(1, 1)
 ConfirmOverlay.Position = UDim2.fromScale(0, 0)
+
 ConfirmOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 ConfirmOverlay.BackgroundTransparency = 0.42
+
 ConfirmOverlay.BorderSizePixel = 0
 ConfirmOverlay.Text = ""
+
 ConfirmOverlay.AutoButtonColor = false
 ConfirmOverlay.Active = true
 ConfirmOverlay.Selectable = false
+
 ConfirmOverlay.Visible = false
 ConfirmOverlay.ZIndex = 100
+
 ConfirmOverlay.Parent = ScreenGui
 
 local ConfirmBox = Instance.new("Frame")
+
 ConfirmBox.Name = "Dialog"
-ConfirmBox.Size = UDim2.fromOffset(252, 122)
+ConfirmBox.Size = UDim2.fromOffset(260, 126)
+
 ConfirmBox.AnchorPoint = Vector2.new(0.5, 0.5)
 ConfirmBox.Position = UDim2.fromScale(0.5, 0.5)
+
 ConfirmBox.BackgroundColor3 = CONFIG.MainColor
-ConfirmBox.BackgroundTransparency = 0
 ConfirmBox.BorderSizePixel = 0
+
 ConfirmBox.ZIndex = 101
 ConfirmBox.Parent = ConfirmOverlay
+
 createCorner(ConfirmBox, CONFIG.DialogRadius)
 createStroke(ConfirmBox, CONFIG.MainStrokeTransparency)
 
-local ConfirmTitle = createLabel(
-	ConfirmBox,
-	"Title",
-	"ปิด BOWKAO NETWORK?",
-	UDim2.new(1, -24, 0, 22),
-	UDim2.fromOffset(12, 10),
-	14
+createGradient(
+    ConfirmBox,
+    Color3.fromRGB(58, 63, 73),
+    Color3.fromRGB(27, 30, 36),
+    90
 )
+
+local ConfirmTitle = createLabel(
+    ConfirmBox,
+    "Title",
+    "ปิด BOWKAO NETWORK?",
+    UDim2.new(1, -24, 0, 22),
+    UDim2.fromOffset(12, 11),
+    14
+)
+
 ConfirmTitle.Font = Enum.Font.GothamBold
 ConfirmTitle.ZIndex = 103
 
 local ConfirmDescription = createLabel(
-	ConfirmBox,
-	"Description",
-	"ต้องการซ่อน Dashboard นี้หรือไม่",
-	UDim2.new(1, -24, 0, 18),
-	UDim2.fromOffset(12, 34),
-	9
+    ConfirmBox,
+    "Description",
+    "ต้องการซ่อน Dashboard นี้หรือไม่",
+    UDim2.new(1, -24, 0, 18),
+    UDim2.fromOffset(12, 36),
+    9
 )
+
 ConfirmDescription.TextColor3 = CONFIG.SecondaryTextColor
 ConfirmDescription.ZIndex = 103
 
 local function createConfirmButton(name, text, x)
-	local button = Instance.new("TextButton")
-	button.Name = name
-	button.Size = UDim2.fromOffset(103, 29)
-	button.Position = UDim2.fromOffset(x, 82)
-	button.BackgroundColor3 = CONFIG.ButtonColor
-	button.BackgroundTransparency = 0
-	button.BorderSizePixel = 0
-	button.Text = text
-	button.TextColor3 = CONFIG.TextColor
-	button.TextSize = 10
-	button.Font = Enum.Font.GothamBold
-	button.AutoButtonColor = false
-	button.Active = true
-	button.Selectable = true
-	button.ZIndex = 103
-	button.Parent = ConfirmBox
-	createCorner(button, CONFIG.ButtonRadius)
-	createStroke(button, CONFIG.ButtonStrokeTransparency)
-	return button
+    local button = Instance.new("TextButton")
+
+    button.Name = name
+    button.Size = UDim2.fromOffset(108, 30)
+    button.Position = UDim2.fromOffset(x, 86)
+
+    button.BackgroundColor3 = CONFIG.ButtonColor
+    button.BorderSizePixel = 0
+
+    button.Text = text
+    button.TextColor3 = CONFIG.TextColor
+    button.TextSize = 10
+
+    button.Font = Enum.Font.GothamBold
+    button.AutoButtonColor = false
+
+    button.Active = true
+    button.Selectable = true
+    button.ZIndex = 103
+
+    button.Parent = ConfirmBox
+
+    createCorner(button, CONFIG.ButtonRadius)
+    createStroke(button, CONFIG.ButtonStrokeTransparency)
+
+    createGradient(
+        button,
+        Color3.fromRGB(75, 80, 90),
+        Color3.fromRGB(43, 46, 53),
+        90
+    )
+
+    return button
 end
 
-local Cancel = createConfirmButton("Cancel", "ยกเลิก", 10)
-local Confirm = createConfirmButton("Confirm", "ยืนยัน", 139)
+local Cancel = createConfirmButton("Cancel", "ยกเลิก", 12)
+local Confirm = createConfirmButton("Confirm", "ยืนยัน", 140)
+
+--==================================================
+-- NETWORK FUNCTIONS
+--==================================================
 
 local function getPingState(ping)
-	if ping <= 50 then
-		return CONFIG.GoodColor, "EXCELLENT"
-	elseif ping <= 100 then
-		return CONFIG.WarningColor, "GOOD"
-	elseif ping <= 200 then
-		return CONFIG.HighColor, "HIGH"
-	else
-		return CONFIG.BadColor, "VERY HIGH"
-	end
+    if ping <= 50 then
+        return CONFIG.GoodColor, "EXCELLENT"
+    elseif ping <= 100 then
+        return CONFIG.WarningColor, "GOOD"
+    elseif ping <= 200 then
+        return CONFIG.HighColor, "HIGH"
+    else
+        return CONFIG.BadColor, "VERY HIGH"
+    end
 end
 
 local function getPing()
-	if State.Destroyed then
-		return nil
-	end
-	local success, seconds = pcall(function()
-		return Player:GetNetworkPing()
-	end)
-	if not success then
-		return nil
-	end
-	if typeof(seconds) ~= "number" then
-		return nil
-	end
-	if seconds < 0 or seconds ~= seconds then
-		return nil
-	end
-	return math.floor(seconds * 1000 + 0.5)
+    if State.Destroyed then
+        return nil
+    end
+
+    local success, seconds = pcall(function()
+        return Player:GetNetworkPing()
+    end)
+
+    if not success or typeof(seconds) ~= "number" then
+        return nil
+    end
+
+    if seconds < 0 or seconds ~= seconds then
+        return nil
+    end
+
+    return math.floor(seconds * 1000 + 0.5)
 end
 
+--==================================================
+-- FPS
+--==================================================
+
 local function updateFPS(deltaTime)
-	if State.Destroyed then
-		return
-	end
-	if typeof(deltaTime) ~= "number" then
-		return
-	end
-	State.FrameCounter += 1
-	State.FPSTimer += math.clamp(deltaTime, 0, 1)
-	if State.FPSTimer < CONFIG.FPSSampleRate then
-		return
-	end
-	State.FPS = math.max(1, math.floor(State.FrameCounter / State.FPSTimer + 0.5))
-	State.FrameCounter = 0
-	State.FPSTimer = 0
+    if State.Destroyed or typeof(deltaTime) ~= "number" then
+        return
+    end
+
+    State.FrameCounter += 1
+    State.FPSTimer += math.clamp(deltaTime, 0, 1)
+
+    if State.FPSTimer < CONFIG.FPSSampleRate then
+        return
+    end
+
+    State.FPS = math.max(
+        1,
+        math.floor(
+            State.FrameCounter / State.FPSTimer + 0.5
+        )
+    )
+
+    State.FrameCounter = 0
+    State.FPSTimer = 0
 end
 
 local function getFPSColor(fps)
-	if fps >= 55 then
-		return CONFIG.GoodColor
-	elseif fps >= 30 then
-		return CONFIG.WarningColor
-	else
-		return CONFIG.BadColor
-	end
+    if fps >= 55 then
+        return CONFIG.GoodColor
+    elseif fps >= 30 then
+        return CONFIG.WarningColor
+    else
+        return CONFIG.BadColor
+    end
 end
 
+--==================================================
+-- UPDATE UI
+--==================================================
+
 local function updatePingUI(ping)
-	if ping == State.LastPing then
-		return
-	end
-	State.LastPing = ping
-	if ping then
-		local color, status = getPingState(ping)
-		PingValue.Text = string.format("%d ms", ping)
-		PingValue.TextColor3 = color
-		StatusDot.BackgroundColor3 = color
-		StatusText.Text = string.format("CONNECTED  •  %d ms  •  %s", ping, status)
-		StatusText.TextColor3 = color
-		ConnectionValue.Text = "CONNECTED"
-		ConnectionValue.TextColor3 = CONFIG.GoodColor
-		LiveDot.BackgroundColor3 = CONFIG.GoodColor
-		LiveText.TextColor3 = CONFIG.GoodColor
-	else
-		PingValue.Text = "-- ms"
-		PingValue.TextColor3 = CONFIG.TextColor
-		StatusDot.BackgroundColor3 = CONFIG.NeutralColor
-		StatusText.Text = "NETWORK UNAVAILABLE"
-		StatusText.TextColor3 = CONFIG.SecondaryTextColor
-		ConnectionValue.Text = "UNAVAILABLE"
-		ConnectionValue.TextColor3 = CONFIG.NeutralColor
-		LiveDot.BackgroundColor3 = CONFIG.NeutralColor
-		LiveText.TextColor3 = CONFIG.NeutralColor
-	end
+    if ping == State.LastPing then
+        return
+    end
+
+    State.LastPing = ping
+
+    if ping then
+        local color, status = getPingState(ping)
+
+        PingValue.Text = string.format("%d ms", ping)
+        PingValue.TextColor3 = color
+
+        StatusDot.BackgroundColor3 = color
+
+        StatusText.Text = string.format(
+            "CONNECTED  •  %d ms  •  %s",
+            ping,
+            status
+        )
+
+        StatusText.TextColor3 = color
+
+        ConnectionValue.Text = "CONNECTED"
+        ConnectionValue.TextColor3 = CONFIG.GoodColor
+
+        LiveDot.BackgroundColor3 = CONFIG.GoodColor
+        LiveText.TextColor3 = CONFIG.GoodColor
+    else
+        PingValue.Text = "-- ms"
+        PingValue.TextColor3 = CONFIG.TextColor
+
+        StatusDot.BackgroundColor3 = CONFIG.NeutralColor
+
+        StatusText.Text = "NETWORK UNAVAILABLE"
+        StatusText.TextColor3 = CONFIG.SecondaryTextColor
+
+        ConnectionValue.Text = "UNAVAILABLE"
+        ConnectionValue.TextColor3 = CONFIG.NeutralColor
+
+        LiveDot.BackgroundColor3 = CONFIG.NeutralColor
+        LiveText.TextColor3 = CONFIG.NeutralColor
+    end
 end
 
 local function updateFPSUI()
-	if State.FPS == State.LastFPS then
-		return
-	end
-	State.LastFPS = State.FPS
-	if not State.FPS then
-		FPSValue.Text = "--"
-		FPSValue.TextColor3 = CONFIG.TextColor
-		return
-	end
-	FPSValue.Text = tostring(State.FPS)
-	FPSValue.TextColor3 = getFPSColor(State.FPS)
+    if State.FPS == State.LastFPS then
+        return
+    end
+
+    State.LastFPS = State.FPS
+
+    if not State.FPS then
+        FPSValue.Text = "--"
+        FPSValue.TextColor3 = CONFIG.TextColor
+        return
+    end
+
+    FPSValue.Text = tostring(State.FPS)
+    FPSValue.TextColor3 = getFPSColor(State.FPS)
 end
 
 local function updatePlayers()
-	if State.Destroyed then
-		return
-	end
-	local count = #Players:GetPlayers()
-	local maxPlayers = Players.MaxPlayers
-	if count == State.LastPlayerCount and maxPlayers == State.LastMaxPlayers then
-		return
-	end
-	State.LastPlayerCount = count
-	State.LastMaxPlayers = maxPlayers
-	PlayersValue.Text = string.format("%d / %d", count, maxPlayers)
+    if State.Destroyed then
+        return
+    end
+
+    local count = #Players:GetPlayers()
+    local maxPlayers = Players.MaxPlayers
+
+    if count == State.LastPlayerCount
+        and maxPlayers == State.LastMaxPlayers then
+        return
+    end
+
+    State.LastPlayerCount = count
+    State.LastMaxPlayers = maxPlayers
+
+    PlayersValue.Text = string.format(
+        "%d / %d",
+        count,
+        maxPlayers
+    )
 end
 
 local function updateDashboard()
-	if State.Destroyed then
-		return
-	end
-	if not ScreenGui.Parent then
-		return
-	end
-	updatePingUI(getPing())
-	updateFPSUI()
-	updatePlayers()
+    if State.Destroyed or not ScreenGui.Parent then
+        return
+    end
+
+    updatePingUI(getPing())
+    updateFPSUI()
+    updatePlayers()
 end
 
+--==================================================
+-- BUTTON INTERACTIONS
+--==================================================
+
 local function getButtonColor(button)
-	local state = ButtonStates[button]
-	if not state then
-		return CONFIG.ButtonColor
-	end
-	if state.Pressed then
-		return CONFIG.ButtonPressedColor
-	end
-	if state.Hovered then
-		return CONFIG.ButtonHoverColor
-	end
-	return CONFIG.ButtonColor
+    local state = ButtonStates[button]
+
+    if not state then
+        return CONFIG.ButtonColor
+    end
+
+    if state.Pressed then
+        return CONFIG.ButtonPressedColor
+    elseif state.Hovered then
+        return CONFIG.ButtonHoverColor
+    end
+
+    return CONFIG.ButtonColor
 end
 
 local function getButtonScale(button)
-	local state = ButtonStates[button]
-	if not state then
-		return 1
-	end
-	if state.Pressed then
-		return 0.93
-	end
-	if state.Hovered then
-		return 1.04
-	end
-	return 1
+    local state = ButtonStates[button]
+
+    if not state then
+        return 1
+    end
+
+    if state.Pressed then
+        return 0.93
+    elseif state.Hovered then
+        return 1.04
+    end
+
+    return 1
 end
 
 local function updateButtonVisual(button)
-	if State.Destroyed then
-		return
-	end
-	if not button or not button.Parent then
-		return
-	end
-	playTween(button, {
-		BackgroundColor3 = getButtonColor(button),
-	}, CONFIG.FastTweenTime)
-	local scale = ButtonScales[button]
-	if scale then
-		playTween(scale, {
-			Scale = getButtonScale(button),
-		}, CONFIG.FastTweenTime)
-	end
+    if State.Destroyed or not button or not button.Parent then
+        return
+    end
+
+    playTween(button, {
+        BackgroundColor3 = getButtonColor(button),
+    }, CONFIG.FastTweenTime)
+
+    local scale = ButtonScales[button]
+
+    if scale then
+        playTween(scale, {
+            Scale = getButtonScale(button),
+        }, CONFIG.FastTweenTime)
+    end
 end
 
 local function setupButton(button)
-	if not button then
-		return
-	end
-	ButtonStates[button] = {
-		Hovered = false,
-		Pressed = false,
-	}
-	connect(button.MouseEnter, function()
-		local state = ButtonStates[button]
-		if not state then
-			return
-		end
-		state.Hovered = true
-		updateButtonVisual(button)
-	end)
-	connect(button.MouseLeave, function()
-		local state = ButtonStates[button]
-		if not state then
-			return
-		end
-		state.Hovered = false
-		updateButtonVisual(button)
-	end)
-	connect(button.InputBegan, function(input)
-		local inputType = input.UserInputType
-		if inputType ~= Enum.UserInputType.MouseButton1 and inputType ~= Enum.UserInputType.Touch then
-			return
-		end
-		local state = ButtonStates[button]
-		if not state then
-			return
-		end
-		state.Pressed = true
-		updateButtonVisual(button)
-	end)
-	connect(button.InputEnded, function(input)
-		local inputType = input.UserInputType
-		if inputType ~= Enum.UserInputType.MouseButton1 and inputType ~= Enum.UserInputType.Touch then
-			return
-		end
-		local state = ButtonStates[button]
-		if not state then
-			return
-		end
-		state.Pressed = false
-		updateButtonVisual(button)
-	end)
-	connect(button.Destroying, function()
-		ButtonStates[button] = nil
-		local scale = ButtonScales[button]
-		if scale then
-			stopTween(scale)
-		end
-		ButtonScales[button] = nil
-		stopTween(button)
-	end)
+    if not button then
+        return
+    end
+
+    ButtonStates[button] = {
+        Hovered = false,
+        Pressed = false,
+    }
+
+    connect(button.MouseEnter, function()
+        local state = ButtonStates[button]
+
+        if not state then
+            return
+        end
+
+        state.Hovered = true
+        updateButtonVisual(button)
+    end)
+
+    connect(button.MouseLeave, function()
+        local state = ButtonStates[button]
+
+        if not state then
+            return
+        end
+
+        state.Hovered = false
+        updateButtonVisual(button)
+    end)
+
+    connect(button.InputBegan, function(input)
+        local inputType = input.UserInputType
+
+        if inputType ~= Enum.UserInputType.MouseButton1
+            and inputType ~= Enum.UserInputType.Touch then
+            return
+        end
+
+        local state = ButtonStates[button]
+
+        if not state then
+            return
+        end
+
+        state.Pressed = true
+        updateButtonVisual(button)
+    end)
+
+    connect(button.InputEnded, function(input)
+        local inputType = input.UserInputType
+
+        if inputType ~= Enum.UserInputType.MouseButton1
+            and inputType ~= Enum.UserInputType.Touch then
+            return
+        end
+
+        local state = ButtonStates[button]
+
+        if not state then
+            return
+        end
+
+        state.Pressed = false
+        updateButtonVisual(button)
+    end)
+
+    connect(button.Destroying, function()
+        ButtonStates[button] = nil
+
+        local scale = ButtonScales[button]
+
+        if scale then
+            stopTween(scale)
+        end
+
+        ButtonScales[button] = nil
+        stopTween(button)
+    end)
 end
 
 setupButton(Collapse)
@@ -1070,476 +1628,621 @@ setupButton(ReopenButton)
 setupButton(Cancel)
 setupButton(Confirm)
 
+--==================================================
+-- RESPONSIVE SYSTEM
+--==================================================
+
 local function getViewportSize()
-	if State.Destroyed then
-		return Vector2.zero
-	end
-	local camera = workspace.CurrentCamera
-	if camera then
-		return camera.ViewportSize
-	end
-	return Vector2.zero
+    if State.Destroyed then
+        return Vector2.zero
+    end
+
+    local camera = workspace.CurrentCamera
+
+    if camera then
+        return camera.ViewportSize
+    end
+
+    return Vector2.zero
 end
 
 local function getResponsiveScale(width)
-	if width <= 380 then
-		return CONFIG.MobileScale
-	elseif width <= 500 then
-		return CONFIG.SmallScale
-	elseif width <= 800 then
-		return CONFIG.TabletScale
-	end
-	return CONFIG.DesktopScale
+    if width <= 380 then
+        return CONFIG.MobileScale
+    elseif width <= 500 then
+        return CONFIG.SmallScale
+    elseif width <= 800 then
+        return CONFIG.TabletScale
+    end
+
+    return CONFIG.DesktopScale
 end
 
 local function getRenderedMainSize()
-	local scale = UIScale.Scale
-	local height = State.Collapsed and CONFIG.CollapsedHeight or LAYOUT.ExpandedHeight
-	return Vector2.new(CONFIG.Width * scale, height * scale)
+    local scale = UIScale.Scale
+
+    local height = State.Collapsed
+        and CONFIG.CollapsedHeight
+        or LAYOUT.ExpandedHeight
+
+    return Vector2.new(
+        CONFIG.Width * scale,
+        height * scale
+    )
 end
 
 local function getCenterFromPosition(position)
-	local viewport = getViewportSize()
-	return Vector2.new(
-		viewport.X * position.X.Scale + position.X.Offset,
-		viewport.Y * position.Y.Scale + position.Y.Offset
-	)
+    local viewport = getViewportSize()
+
+    return Vector2.new(
+        viewport.X * position.X.Scale + position.X.Offset,
+        viewport.Y * position.Y.Scale + position.Y.Offset
+    )
 end
 
 local function positionFromCenter(center)
-	local viewport = getViewportSize()
-	return UDim2.new(0.5, center.X - viewport.X * 0.5, 0.5, center.Y - viewport.Y * 0.5)
+    local viewport = getViewportSize()
+
+    return UDim2.new(
+        0.5,
+        center.X - viewport.X * 0.5,
+        0.5,
+        center.Y - viewport.Y * 0.5
+    )
 end
 
 local function clampPosition(position)
-	local viewport = getViewportSize()
-	if viewport.X <= 0 or viewport.Y <= 0 then
-		return position
-	end
-	local renderedSize = getRenderedMainSize()
-	local halfWidth = renderedSize.X * 0.5
-	local halfHeight = renderedSize.Y * 0.5
-	local padding = CONFIG.ScreenPadding
-	local minX = padding + halfWidth
-	local maxX = viewport.X - padding - halfWidth
-	local minY = padding + halfHeight
-	local maxY = viewport.Y - padding - halfHeight
-	local center = getCenterFromPosition(position)
-	local clampedX
-	if minX > maxX then
-		clampedX = viewport.X * 0.5
-	else
-		clampedX = math.clamp(center.X, minX, maxX)
-	end
-	local clampedY
-	if minY > maxY then
-		clampedY = viewport.Y * 0.5
-	else
-		clampedY = math.clamp(center.Y, minY, maxY)
-	end
-	return positionFromCenter(Vector2.new(clampedX, clampedY))
+    local viewport = getViewportSize()
+
+    if viewport.X <= 0 or viewport.Y <= 0 then
+        return position
+    end
+
+    local renderedSize = getRenderedMainSize()
+
+    local halfWidth = renderedSize.X * 0.5
+    local halfHeight = renderedSize.Y * 0.5
+
+    local padding = CONFIG.ScreenPadding
+
+    local minX = padding + halfWidth
+    local maxX = viewport.X - padding - halfWidth
+
+    local minY = padding + halfHeight
+    local maxY = viewport.Y - padding - halfHeight
+
+    local center = getCenterFromPosition(position)
+
+    local clampedX = minX > maxX
+        and viewport.X * 0.5
+        or math.clamp(center.X, minX, maxX)
+
+    local clampedY = minY > maxY
+        and viewport.Y * 0.5
+        or math.clamp(center.Y, minY, maxY)
+
+    return positionFromCenter(
+        Vector2.new(clampedX, clampedY)
+    )
 end
 
 local function clampCurrentPosition()
-	if State.Destroyed then
-		return
-	end
-	local clamped = clampPosition(Main.Position)
-	Main.Position = clamped
-	ReopenButton.Position = clamped
+    if State.Destroyed then
+        return
+    end
+
+    local clamped = clampPosition(Main.Position)
+
+    Main.Position = clamped
+    ReopenButton.Position = clamped
 end
 
 local function centerDashboard()
-	if State.Destroyed then
-		return
-	end
-	local viewport = getViewportSize()
-	if viewport.X <= 0 or viewport.Y <= 0 then
-		return
-	end
-	Main.Position = positionFromCenter(Vector2.new(viewport.X * 0.5, viewport.Y * 0.5))
-	ReopenButton.Position = Main.Position
+    if State.Destroyed then
+        return
+    end
+
+    local viewport = getViewportSize()
+
+    if viewport.X <= 0 or viewport.Y <= 0 then
+        return
+    end
+
+    Main.Position = positionFromCenter(
+        Vector2.new(viewport.X * 0.5, viewport.Y * 0.5)
+    )
+
+    ReopenButton.Position = Main.Position
 end
 
 local function updateScale()
-	if State.Destroyed then
-		return
-	end
-	local viewport = getViewportSize()
-	if viewport.X <= 0 then
-		return
-	end
-	local targetScale = getResponsiveScale(viewport.X)
-	if math.abs(UIScale.Scale - targetScale) > 0.001 then
-		UIScale.Scale = targetScale
-	end
-	clampCurrentPosition()
-	queueScrollIndicatorUpdate()
+    if State.Destroyed then
+        return
+    end
+
+    local viewport = getViewportSize()
+
+    if viewport.X <= 0 then
+        return
+    end
+
+    local targetScale = getResponsiveScale(viewport.X)
+
+    if math.abs(UIScale.Scale - targetScale) > 0.001 then
+        UIScale.Scale = targetScale
+    end
+
+    clampCurrentPosition()
+    queueScrollIndicatorUpdate()
 end
 
 local function queueViewportUpdate()
-	if State.Destroyed then
-		return
-	end
-	if State.ViewportUpdateQueued then
-		return
-	end
-	State.ViewportUpdateQueued = true
-	task.defer(function()
-		State.ViewportUpdateQueued = false
-		if State.Destroyed then
-			return
-		end
-		updateScale()
-		updateContentCanvasSize()
-		updateScrollIndicator()
-	end)
+    if State.Destroyed or State.ViewportUpdateQueued then
+        return
+    end
+
+    State.ViewportUpdateQueued = true
+
+    task.defer(function()
+        State.ViewportUpdateQueued = false
+
+        if State.Destroyed then
+            return
+        end
+
+        updateScale()
+        updateContentCanvasSize()
+        updateScrollIndicator()
+    end)
 end
 
 local function bindCamera(camera)
-	if State.Destroyed then
-		return
-	end
-	disconnectCameraViewport()
-	State.CurrentCamera = camera
-	if not camera then
-		queueViewportUpdate()
-		return
-	end
-	CameraViewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-		if State.Destroyed then
-			return
-		end
-		queueViewportUpdate()
-	end)
-	queueViewportUpdate()
+    if State.Destroyed then
+        return
+    end
+
+    disconnectCameraViewport()
+
+    if not camera then
+        queueViewportUpdate()
+        return
+    end
+
+    CameraViewportConnection =
+        camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+            if not State.Destroyed then
+                queueViewportUpdate()
+            end
+        end)
+
+    queueViewportUpdate()
 end
 
+--==================================================
+-- DRAG SYSTEM
+--==================================================
+
 local function resetDragState()
-	State.Dragging = false
-	State.DragStart = nil
-	State.StartCenter = nil
+    State.Dragging = false
+    State.DragStart = nil
+    State.StartCenter = nil
 end
 
 local function beginDrag(input)
-	if State.Destroyed then
-		return
-	end
-	if State.ConfirmVisible then
-		return
-	end
-	if not Main.Visible then
-		return
-	end
-	local inputType = input.UserInputType
-	if inputType ~= Enum.UserInputType.MouseButton1 and inputType ~= Enum.UserInputType.Touch then
-		return
-	end
-	State.Dragging = true
-	State.DragStart = input.Position
-	State.StartCenter = getCenterFromPosition(Main.Position)
+    if State.Destroyed
+        or State.ConfirmVisible
+        or not Main.Visible then
+        return
+    end
+
+    local inputType = input.UserInputType
+
+    if inputType ~= Enum.UserInputType.MouseButton1
+        and inputType ~= Enum.UserInputType.Touch then
+        return
+    end
+
+    State.Dragging = true
+    State.DragStart = input.Position
+    State.StartCenter = getCenterFromPosition(Main.Position)
 end
 
 local function updateDrag(input)
-	if State.Destroyed or not State.Dragging then
-		return
-	end
-	if not State.DragStart or not State.StartCenter then
-		return
-	end
-	local delta = input.Position - State.DragStart
-	local newCenter = State.StartCenter + delta
-	local newPosition = positionFromCenter(newCenter)
-	local clamped = clampPosition(newPosition)
-	Main.Position = clamped
-	ReopenButton.Position = clamped
+    if State.Destroyed or not State.Dragging then
+        return
+    end
+
+    if not State.DragStart or not State.StartCenter then
+        return
+    end
+
+    local delta = input.Position - State.DragStart
+    local newCenter = State.StartCenter + delta
+
+    local newPosition = positionFromCenter(newCenter)
+    local clamped = clampPosition(newPosition)
+
+    Main.Position = clamped
+    ReopenButton.Position = clamped
 end
 
 local function endDrag(input)
-	if not State.Dragging then
-		return
-	end
-	local inputType = input.UserInputType
-	if inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.Touch then
-		resetDragState()
-		clampCurrentPosition()
-	end
+    if not State.Dragging then
+        return
+    end
+
+    local inputType = input.UserInputType
+
+    if inputType == Enum.UserInputType.MouseButton1
+        or inputType == Enum.UserInputType.Touch then
+
+        resetDragState()
+        clampCurrentPosition()
+    end
 end
+
+--==================================================
+-- CONFIRMATION
+--==================================================
 
 local function setConfirmVisible(value)
-	if State.Destroyed then
-		return
-	end
-	State.ConfirmVisible = value
-	ConfirmOverlay.Visible = value
-	stopTween(ConfirmBox)
-	if value then
-		ConfirmBox.Size = UDim2.fromOffset(240, 116)
-		ConfirmBox.Position = UDim2.fromScale(0.5, 0.5)
-		playTween(ConfirmBox, {
-			Size = UDim2.fromOffset(252, 122),
-		}, CONFIG.TweenTime, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	else
-		ConfirmBox.Size = UDim2.fromOffset(252, 122)
-	end
+    if State.Destroyed then
+        return
+    end
+
+    State.ConfirmVisible = value
+    ConfirmOverlay.Visible = value
+
+    stopTween(ConfirmBox)
+
+    if value then
+        ConfirmBox.Size = UDim2.fromOffset(246, 120)
+
+        playTween(
+            ConfirmBox,
+            {
+                Size = UDim2.fromOffset(260, 126),
+            },
+            CONFIG.TweenTime,
+            Enum.EasingStyle.Back,
+            Enum.EasingDirection.Out
+        )
+    else
+        ConfirmBox.Size = UDim2.fromOffset(260, 126)
+    end
 end
 
+--==================================================
+-- COLLAPSE SYSTEM
+--==================================================
+
 local function setDashboardBodyVisible(visible)
-	Content.Visible = visible
-	Footer.Visible = visible
-	if visible then
-		queueScrollIndicatorUpdate()
-	else
-		ScrollIndicator.Visible = false
-	end
+    Content.Visible = visible
+    Footer.Visible = visible
+
+    if visible then
+        queueScrollIndicatorUpdate()
+    else
+        ScrollIndicator.Visible = false
+    end
 end
 
 local function setCollapsed(value)
-	if State.Destroyed then
-		return
-	end
-	if State.Collapsed == value then
-		return
-	end
-	AnimationToken += 1
-	local token = AnimationToken
-	State.Collapsed = value
-	stopTween(Main)
-	if value then
-		Collapse.Text = "+"
-		setDashboardBodyVisible(false)
-		local tween = playTween(Main, {
-			Size = UDim2.fromOffset(CONFIG.Width, CONFIG.CollapsedHeight),
-		}, CONFIG.CollapseTweenTime, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
-		waitForTween(tween, function()
-			if token ~= AnimationToken then
-				return
-			end
-			if not State.Collapsed then
-				return
-			end
-			setDashboardBodyVisible(false)
-			clampCurrentPosition()
-		end)
-	else
-		Collapse.Text = "—"
-		setDashboardBodyVisible(false)
-		local tween = playTween(Main, {
-			Size = UDim2.fromOffset(CONFIG.Width, LAYOUT.ExpandedHeight),
-		}, CONFIG.CollapseTweenTime, Enum.EasingStyle.Quart, Enum.EasingDirection.InOut)
-		waitForTween(tween, function()
-			if token ~= AnimationToken then
-				return
-			end
-			if State.Collapsed then
-				return
-			end
-			if not ScreenGui.Parent then
-				return
-			end
-			setDashboardBodyVisible(true)
-			updateContentCanvasSize()
-			updateScrollIndicator()
-			clampCurrentPosition()
-		end)
-	end
+    if State.Destroyed or State.Collapsed == value then
+        return
+    end
+
+    AnimationToken += 1
+
+    local token = AnimationToken
+
+    State.Collapsed = value
+
+    stopTween(Main)
+
+    if value then
+        Collapse.Text = "+"
+
+        setDashboardBodyVisible(false)
+
+        local tween = playTween(
+            Main,
+            {
+                Size = UDim2.fromOffset(
+                    CONFIG.Width,
+                    CONFIG.CollapsedHeight
+                ),
+            },
+            CONFIG.CollapseTweenTime,
+            Enum.EasingStyle.Quart,
+            Enum.EasingDirection.InOut
+        )
+
+        waitForTween(tween, function()
+            if token ~= AnimationToken or not State.Collapsed then
+                return
+            end
+
+            setDashboardBodyVisible(false)
+            clampCurrentPosition()
+        end)
+    else
+        Collapse.Text = "—"
+
+        setDashboardBodyVisible(false)
+
+        local tween = playTween(
+            Main,
+            {
+                Size = UDim2.fromOffset(
+                    CONFIG.Width,
+                    LAYOUT.ExpandedHeight
+                ),
+            },
+            CONFIG.CollapseTweenTime,
+            Enum.EasingStyle.Quart,
+            Enum.EasingDirection.InOut
+        )
+
+        waitForTween(tween, function()
+            if token ~= AnimationToken or State.Collapsed then
+                return
+            end
+
+            if not ScreenGui.Parent then
+                return
+            end
+
+            setDashboardBodyVisible(true)
+            updateContentCanvasSize()
+            updateScrollIndicator()
+            clampCurrentPosition()
+        end)
+    end
 end
 
+--==================================================
+-- SHOW / HIDE / DESTROY
+--==================================================
+
 local function showDashboard()
-	if State.Destroyed then
-		return
-	end
-	State.DashboardVisible = true
-	State.ConfirmVisible = false
-	resetDragState()
-	ConfirmOverlay.Visible = false
-	Main.Visible = true
-	ReopenButton.Visible = false
-	if State.Collapsed then
-		setDashboardBodyVisible(false)
-	else
-		setDashboardBodyVisible(true)
-	end
-	updateContentCanvasSize()
-	updateScrollIndicator()
-	clampCurrentPosition()
-	queueViewportUpdate()
+    if State.Destroyed then
+        return
+    end
+
+    State.DashboardVisible = true
+    State.ConfirmVisible = false
+
+    resetDragState()
+
+    ConfirmOverlay.Visible = false
+    Main.Visible = true
+    ReopenButton.Visible = false
+
+    if State.Collapsed then
+        setDashboardBodyVisible(false)
+    else
+        setDashboardBodyVisible(true)
+    end
+
+    updateContentCanvasSize()
+    updateScrollIndicator()
+    clampCurrentPosition()
+    queueViewportUpdate()
 end
 
 local function destroyDashboard()
-	if State.Destroyed then
-		return
-	end
-	State.Destroyed = true
-	State.DashboardVisible = false
-	State.ConfirmVisible = false
-	resetDragState()
-	State.CurrentCamera = nil
-	State.ViewportUpdateQueued = false
-	State.ScrollUpdateQueued = false
-	disconnectCameraViewport()
-	cancelAllTweens()
-	disconnectAll()
-	table.clear(ButtonStates)
-	table.clear(ButtonScales)
-	if ScreenGui.Parent then
-		ScreenGui:Destroy()
-	end
+    if State.Destroyed then
+        return
+    end
+
+    State.Destroyed = true
+    State.DashboardVisible = false
+    State.ConfirmVisible = false
+
+    resetDragState()
+
+    disconnectCameraViewport()
+    cancelAllTweens()
+    disconnectAll()
+
+    table.clear(ButtonStates)
+    table.clear(ButtonScales)
+
+    if ScreenGui.Parent then
+        ScreenGui:Destroy()
+    end
 end
 
 local function hideDashboard()
-	if State.Destroyed then
-		return
-	end
-	State.DashboardVisible = false
-	State.ConfirmVisible = false
-	resetDragState()
-	ConfirmOverlay.Visible = false
-	Main.Visible = false
-	ScrollIndicator.Visible = false
-	if CONFIG.ReopenEnabled then
-		ReopenButton.Position = Main.Position
-		ReopenButton.Visible = true
-	else
-		destroyDashboard()
-	end
+    if State.Destroyed then
+        return
+    end
+
+    State.DashboardVisible = false
+    State.ConfirmVisible = false
+
+    resetDragState()
+
+    ConfirmOverlay.Visible = false
+    Main.Visible = false
+    ScrollIndicator.Visible = false
+
+    if CONFIG.ReopenEnabled then
+        ReopenButton.Position = Main.Position
+        ReopenButton.Visible = true
+    else
+        destroyDashboard()
+    end
 end
 
+--==================================================
+-- BUTTON EVENTS
+--==================================================
+
 connect(Collapse.Activated, function()
-	if State.ConfirmVisible then
-		return
-	end
-	setCollapsed(not State.Collapsed)
+    if State.ConfirmVisible then
+        return
+    end
+
+    setCollapsed(not State.Collapsed)
 end)
 
 connect(Close.Activated, function()
-	if State.Destroyed then
-		return
-	end
-	setConfirmVisible(true)
+    if State.Destroyed then
+        return
+    end
+
+    setConfirmVisible(true)
 end)
 
 connect(Cancel.Activated, function()
-	setConfirmVisible(false)
+    setConfirmVisible(false)
 end)
 
 connect(Confirm.Activated, function()
-	setConfirmVisible(false)
-	hideDashboard()
+    setConfirmVisible(false)
+    hideDashboard()
 end)
 
 connect(ReopenButton.Activated, function()
-	showDashboard()
+    showDashboard()
 end)
 
 connect(ConfirmOverlay.Activated, function()
-	if not State.ConfirmVisible then
-		return
-	end
-	setConfirmVisible(false)
+    if State.ConfirmVisible then
+        setConfirmVisible(false)
+    end
 end)
+
+--==================================================
+-- INPUT EVENTS
+--==================================================
 
 connect(DragArea.InputBegan, beginDrag)
 
 connect(UserInputService.InputChanged, function(input)
-	if State.Destroyed or not State.Dragging then
-		return
-	end
-	local inputType = input.UserInputType
-	if inputType == Enum.UserInputType.MouseMovement or inputType == Enum.UserInputType.Touch then
-		updateDrag(input)
-	end
+    if State.Destroyed or not State.Dragging then
+        return
+    end
+
+    local inputType = input.UserInputType
+
+    if inputType == Enum.UserInputType.MouseMovement
+        or inputType == Enum.UserInputType.Touch then
+
+        updateDrag(input)
+    end
 end)
 
 connect(UserInputService.InputEnded, function(input)
-	if State.Destroyed then
-		return
-	end
-	endDrag(input)
+    if not State.Destroyed then
+        endDrag(input)
+    end
 end)
 
+--==================================================
+-- GAME EVENTS
+--==================================================
+
 connect(workspace:GetPropertyChangedSignal("CurrentCamera"), function()
-	if State.Destroyed then
-		return
-	end
-	bindCamera(workspace.CurrentCamera)
+    if not State.Destroyed then
+        bindCamera(workspace.CurrentCamera)
+    end
 end)
 
 connect(Players.PlayerAdded, function()
-	if State.Destroyed then
-		return
-	end
-	updatePlayers()
+    if not State.Destroyed then
+        updatePlayers()
+    end
 end)
 
 connect(Players.PlayerRemoving, function()
-	if State.Destroyed then
-		return
-	end
-	task.defer(function()
-		if State.Destroyed then
-			return
-		end
-		updatePlayers()
-	end)
+    if State.Destroyed then
+        return
+    end
+
+    task.defer(function()
+        if not State.Destroyed then
+            updatePlayers()
+        end
+    end)
 end)
 
 connect(Player.CharacterAppearanceLoaded, function()
-	if State.Destroyed then
-		return
-	end
-	task.defer(function()
-		if State.Destroyed then
-			return
-		end
-		local image = getAvatarImage()
-		AvatarImage.Image = image
-		ReopenAvatar.Image = image
-	end)
+    if State.Destroyed then
+        return
+    end
+
+    task.defer(function()
+        if State.Destroyed then
+            return
+        end
+
+        local image = getAvatarImage()
+
+        AvatarImage.Image = image
+        ReopenAvatar.Image = image
+    end)
 end)
+
+--==================================================
+-- FPS EVENT
+--==================================================
 
 connect(RunService.PreRender, updateFPS)
 
+--==================================================
+-- SCROLL EVENTS
+--==================================================
+
 connect(Content:GetPropertyChangedSignal("CanvasPosition"), function()
-	if State.Destroyed then
-		return
-	end
-	updateScrollIndicator()
+    if not State.Destroyed then
+        updateScrollIndicator()
+    end
 end)
 
 connect(Content:GetPropertyChangedSignal("CanvasSize"), function()
-	if State.Destroyed then
-		return
-	end
-	updateScrollIndicator()
+    if not State.Destroyed then
+        updateScrollIndicator()
+    end
 end)
 
 connect(Content:GetPropertyChangedSignal("AbsoluteSize"), function()
-	if State.Destroyed then
-		return
-	end
-	queueScrollIndicatorUpdate()
+    if not State.Destroyed then
+        queueScrollIndicatorUpdate()
+    end
 end)
+
+--==================================================
+-- CLEANUP EVENT
+--==================================================
 
 connect(ScreenGui.Destroying, function()
-	if State.Destroyed then
-		return
-	end
-	State.Destroyed = true
-	State.DashboardVisible = false
-	State.ConfirmVisible = false
-	resetDragState()
-	State.CurrentCamera = nil
-	State.ViewportUpdateQueued = false
-	State.ScrollUpdateQueued = false
-	disconnectCameraViewport()
-	cancelAllTweens()
-	disconnectAll()
-	table.clear(ButtonStates)
-	table.clear(ButtonScales)
+    if State.Destroyed then
+        return
+    end
+
+    State.Destroyed = true
+    State.DashboardVisible = false
+    State.ConfirmVisible = false
+
+    resetDragState()
+
+    disconnectCameraViewport()
+    cancelAllTweens()
+    disconnectAll()
+
+    table.clear(ButtonStates)
+    table.clear(ButtonScales)
 end)
 
+--==================================================
+-- INITIALIZE
+--==================================================
+
 bindCamera(workspace.CurrentCamera)
+
 updateUsernameDisplay()
 updateContentCanvasSize()
 updatePlayers()
@@ -1548,31 +2251,34 @@ updateScale()
 updateScrollIndicator()
 
 task.defer(function()
-	if State.Destroyed then
-		return
-	end
-	if not ScreenGui.Parent then
-		return
-	end
-	local viewport = getViewportSize()
-	if viewport.X > 0 and viewport.Y > 0 then
-		centerDashboard()
-		clampCurrentPosition()
-	end
-	updateContentCanvasSize()
-	updateScrollIndicator()
+    if State.Destroyed or not ScreenGui.Parent then
+        return
+    end
+
+    local viewport = getViewportSize()
+
+    if viewport.X > 0 and viewport.Y > 0 then
+        -- Initial position
+        centerDashboard()
+        clampCurrentPosition()
+    end
+
+    updateContentCanvasSize()
+    updateScrollIndicator()
 end)
 
+--==================================================
+-- MAIN UPDATE LOOP
+--==================================================
+
 task.spawn(function()
-	State.UpdateRunning = true
-	while not State.Destroyed do
-		if not ScreenGui.Parent then
-			break
-		end
-		local success = pcall(updateDashboard)
-		if not success then
-		end
-		task.wait(CONFIG.UpdateRate)
-	end
-	State.UpdateRunning = false
+    while not State.Destroyed do
+        if not ScreenGui.Parent then
+            break
+        end
+
+        pcall(updateDashboard)
+
+        task.wait(CONFIG.UpdateRate)
+    end
 end)
