@@ -1,22 +1,23 @@
 
 --[[
-    BOWKAO PLAYER PROFILE HUD
-    Apple Liquid Glass Edition
-    iOS + macOS Inspired
+    BOWKAO macOS HUD SYSTEM
+    Player Profile + Multi-Window Dashboard
 
-    Features:
-    - Player Avatar
-    - Display Name / Username
+    FEATURES:
+    - macOS Window Design
+    - Red / Yellow / Green Controls
+    - Player Profile
+    - Avatar / Username
     - Online Status
-    - Real-time Date / Clock
-    - Liquid Glass UI
-    - Glass Highlights
-    - Soft Shadow
-    - Hover Animation
-    - Draggable Window
-    - Touch Support
-    - Responsive Scaling
-    - Connection Cleanup
+    - Date / Clock
+    - Ping Monitor
+    - FPS Monitor
+    - Network Monitor
+    - Player Counter
+    - Player List
+    - Draggable Windows
+    - Minimize / Maximize / Close
+    - Responsive Dashboard
 ]]
 
 --==================================================
@@ -28,570 +29,840 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
 --==================================================
--- CONFIGURATION
+-- CONFIG
 --==================================================
 
 local CONFIG = {
-    Position = UDim2.fromOffset(20, 20),
-    Size = UDim2.fromOffset(300, 120),
+    GuiName = "BowkaoMacOSSystem",
 
-    Background = Color3.fromRGB(25, 27, 32),
-    Text = Color3.fromRGB(248, 249, 252),
-    Secondary = Color3.fromRGB(165, 170, 180),
+    DashboardWidth = 700,
+    DashboardHeight = 520,
 
-    Accent = Color3.fromRGB(125, 190, 255),
-    Online = Color3.fromRGB(100, 225, 150),
+    WindowColor = Color3.fromRGB(31, 31, 31),
+    HeaderColor = Color3.fromRGB(13, 13, 13),
 
-    CornerRadius = 22,
+    TextColor = Color3.fromRGB(245, 245, 247),
+    SecondaryColor = Color3.fromRGB(165, 165, 170),
 
-    HoverTransparency = 0.55,
-    NormalTransparency = 0.82,
+    Red = Color3.fromRGB(255, 95, 86),
+    Yellow = Color3.fromRGB(255, 189, 46),
+    Green = Color3.fromRGB(39, 201, 63),
 
-    TweenTime = 0.2,
+    Accent = Color3.fromRGB(110, 180, 255),
+    Good = Color3.fromRGB(90, 210, 130),
+    Warning = Color3.fromRGB(255, 200, 75),
+    Bad = Color3.fromRGB(255, 100, 100),
 
-    MobileScale = 0.88,
-    DesktopScale = 1,
-}
-
-local COLORS = {
-    GlassTop = Color3.fromRGB(53, 57, 66),
-    GlassBottom = Color3.fromRGB(24, 26, 31),
-
-    AvatarBackground = Color3.fromRGB(65, 69, 78),
-
-    Highlight = Color3.fromRGB(255, 255, 255),
-    Divider = Color3.fromRGB(255, 255, 255),
+    Radius = 8,
+    HeaderHeight = 27,
 }
 
 --==================================================
--- CLEANUP OLD GUI
+-- CLEAN OLD GUI
 --==================================================
 
-local old = playerGui:FindFirstChild("PlayerProfileHUD")
+local old = PlayerGui:FindFirstChild(CONFIG.GuiName)
 
 if old then
     old:Destroy()
 end
 
 local Connections = {}
-local ActiveTweens = {}
+local Running = true
 
 local function connect(signal, callback)
-    local connection = signal:Connect(callback)
-    table.insert(Connections, connection)
-    return connection
+    local c = signal:Connect(callback)
+    table.insert(Connections, c)
+    return c
 end
 
-local function playTween(object, info, properties)
-    local tween = TweenService:Create(
+local function tween(object, duration, properties)
+    local t = TweenService:Create(
         object,
-        info,
+        TweenInfo.new(
+            duration,
+            Enum.EasingStyle.Quint,
+            Enum.EasingDirection.Out
+        ),
         properties
     )
 
-    table.insert(ActiveTweens, tween)
-    tween:Play()
-
-    return tween
-end
-
-local function cleanup()
-    for _, connection in ipairs(Connections) do
-        if connection.Connected then
-            connection:Disconnect()
-        end
-    end
-
-    for _, tween in ipairs(ActiveTweens) do
-        pcall(function()
-            tween:Cancel()
-        end)
-    end
-
-    table.clear(Connections)
-    table.clear(ActiveTweens)
+    t:Play()
+    return t
 end
 
 --==================================================
 -- SCREEN GUI
 --==================================================
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "PlayerProfileHUD"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.DisplayOrder = 20
-gui.Parent = playerGui
+local Gui = Instance.new("ScreenGui")
+Gui.Name = CONFIG.GuiName
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = false
+Gui.DisplayOrder = 50
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Gui.Parent = PlayerGui
 
 --==================================================
--- RESPONSIVE SCALE
+-- HELPERS
 --==================================================
 
-local scale = Instance.new("UIScale")
-scale.Parent = gui
+local function corner(parent, radius)
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius or CONFIG.Radius)
+    c.Parent = parent
+    return c
+end
 
-local function updateScale()
+local function stroke(parent, transparency)
+    local s = Instance.new("UIStroke")
+    s.Color = Color3.fromRGB(255, 255, 255)
+    s.Transparency = transparency or 0.82
+    s.Thickness = 1
+    s.Parent = parent
+    return s
+end
+
+local function label(parent, text, position, size, textSize, color, font)
+    local l = Instance.new("TextLabel")
+    l.BackgroundTransparency = 1
+    l.Position = position
+    l.Size = size
+    l.Text = text
+    l.TextColor3 = color or CONFIG.TextColor
+    l.TextSize = textSize or 12
+    l.Font = font or Enum.Font.Gotham
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    l.TextYAlignment = Enum.TextYAlignment.Center
+    l.TextTruncate = Enum.TextTruncate.AtEnd
+    l.Parent = parent
+    return l
+end
+
+local function makeButton(parent, color, x)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(10, 10)
+    b.Position = UDim2.fromOffset(x, 8)
+    b.BackgroundColor3 = color
+    b.Text = ""
+    b.AutoButtonColor = false
+    b.BorderSizePixel = 0
+    b.Parent = parent
+    corner(b, 100)
+    return b
+end
+
+--==================================================
+-- WINDOW CREATOR
+--==================================================
+
+local function createWindow(parent, name, title, size, position)
+    local window = Instance.new("Frame")
+    window.Name = name
+    window.Size = size
+    window.Position = position
+    window.BackgroundColor3 = CONFIG.WindowColor
+    window.BorderSizePixel = 0
+    window.ClipsDescendants = true
+    window.Active = true
+    window.Parent = parent
+
+    corner(window, CONFIG.Radius)
+    stroke(window, 0.75)
+
+    -- HEADER
+    local header = Instance.new("Frame")
+    header.Name = "TitleBar"
+    header.Size = UDim2.new(1, 0, 0, CONFIG.HeaderHeight)
+    header.BackgroundColor3 = CONFIG.HeaderColor
+    header.BorderSizePixel = 0
+    header.Active = true
+    header.ZIndex = 3
+    header.Parent = window
+
+    -- TRAFFIC LIGHTS
+    local red = makeButton(header, CONFIG.Red, 9)
+    local yellow = makeButton(header, CONFIG.Yellow, 24)
+    local green = makeButton(header, CONFIG.Green, 39)
+
+    -- TITLE
+    local titleLabel = label(
+        header,
+        title,
+        UDim2.fromOffset(58, 0),
+        UDim2.new(1, -68, 1, 0),
+        10,
+        Color3.fromRGB(205, 205, 210),
+        Enum.Font.GothamMedium
+    )
+
+    titleLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+    -- BODY
+    local body = Instance.new("Frame")
+    body.Name = "Content"
+    body.Position = UDim2.fromOffset(0, CONFIG.HeaderHeight)
+    body.Size = UDim2.new(1, 0, 1, -CONFIG.HeaderHeight)
+    body.BackgroundColor3 = CONFIG.WindowColor
+    body.BorderSizePixel = 0
+    body.Parent = window
+
+    -- DRAG
+    local dragging = false
+    local dragStart
+    local startPosition
+
+    connect(header.InputBegan, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            dragging = true
+            dragStart = input.Position
+            startPosition = window.Position
+
+            local ended
+            ended = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    ended:Disconnect()
+                end
+            end)
+        end
+    end)
+
+    connect(UserInputService.InputChanged, function(input)
+        if dragging and (
+            input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch
+        ) then
+
+            local delta = input.Position - dragStart
+
+            window.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    -- MINIMIZE
+    local minimized = false
+    local previousSize = size
+
+    connect(yellow.Activated, function()
+        minimized = not minimized
+
+        if minimized then
+            previousSize = window.Size
+            body.Visible = false
+
+            tween(window, 0.2, {
+                Size = UDim2.new(
+                    previousSize.X.Scale,
+                    previousSize.X.Offset,
+                    0,
+                    CONFIG.HeaderHeight
+                )
+            })
+        else
+            body.Visible = true
+            tween(window, 0.2, {
+                Size = previousSize
+            })
+        end
+    end)
+
+    -- MAXIMIZE / RESTORE
+    local maximized = false
+    local previousPosition = position
+    local normalSize = size
+    local normalPosition = position
+
+    connect(green.Activated, function()
+        maximized = not maximized
+
+        if maximized then
+            normalSize = window.Size
+            normalPosition = window.Position
+
+            tween(window, 0.25, {
+                Position = UDim2.fromOffset(0, 0),
+                Size = parent.AbsoluteSize
+            })
+        else
+            tween(window, 0.25, {
+                Position = normalPosition,
+                Size = normalSize
+            })
+        end
+    end)
+
+    -- CLOSE
+    connect(red.Activated, function()
+        window.Visible = false
+    end)
+
+    return {
+        Window = window,
+        Header = header,
+        Body = body,
+        Red = red,
+        Yellow = yellow,
+        Green = green,
+        Title = titleLabel,
+    }
+end
+
+--==================================================
+-- DASHBOARD ROOT
+--==================================================
+
+local Dashboard = Instance.new("Frame")
+Dashboard.Name = "DashboardWorkspace"
+Dashboard.AnchorPoint = Vector2.new(0.5, 0.5)
+Dashboard.Position = UDim2.fromScale(0.5, 0.5)
+Dashboard.Size = UDim2.fromOffset(
+    CONFIG.DashboardWidth,
+    CONFIG.DashboardHeight
+)
+Dashboard.BackgroundTransparency = 1
+Dashboard.Parent = Gui
+
+local DashboardScale = Instance.new("UIScale")
+DashboardScale.Parent = Dashboard
+
+local function updateResponsive()
     local camera = workspace.CurrentCamera
-
-    if not camera then
-        return
-    end
+    if not camera then return end
 
     local viewport = camera.ViewportSize
 
-    if viewport.X <= 600 then
-        scale.Scale = CONFIG.MobileScale
-    else
-        scale.Scale = CONFIG.DesktopScale
-    end
+    local scaleX = viewport.X / (CONFIG.DashboardWidth + 24)
+    local scaleY = viewport.Y / (CONFIG.DashboardHeight + 24)
+
+    DashboardScale.Scale = math.min(1, scaleX, scaleY)
 end
 
-updateScale()
+updateResponsive()
 
-connect(workspace:GetPropertyChangedSignal("CurrentCamera"), updateScale)
-
-local cameraConnection
+local viewportConnection
 
 local function bindCamera()
-    if cameraConnection then
-        cameraConnection:Disconnect()
+    if viewportConnection then
+        viewportConnection:Disconnect()
     end
 
     local camera = workspace.CurrentCamera
 
     if camera then
-        cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
-        table.insert(Connections, cameraConnection)
+        viewportConnection = camera:GetPropertyChangedSignal(
+            "ViewportSize"
+        ):Connect(updateResponsive)
+
+        table.insert(Connections, viewportConnection)
     end
 
-    updateScale()
+    updateResponsive()
 end
-
-bindCamera()
 
 connect(workspace:GetPropertyChangedSignal("CurrentCamera"), bindCamera)
 
 --==================================================
--- SHADOW
+-- WINDOW 1 : TOP SYSTEM WINDOW
 --==================================================
 
-local shadow = Instance.new("Frame")
-shadow.Name = "Shadow"
-shadow.Size = CONFIG.Size
-shadow.Position = CONFIG.Position + UDim2.fromOffset(0, 6)
-shadow.BackgroundColor3 = Color3.new(0, 0, 0)
-shadow.BackgroundTransparency = 0.48
-shadow.BorderSizePixel = 0
-shadow.ZIndex = 1
-shadow.Parent = gui
+local SystemWindow = createWindow(
+    Dashboard,
+    "SystemWindow",
+    "BOWKAO SYSTEM",
+    UDim2.fromOffset(676, 112),
+    UDim2.fromOffset(12, 5)
+)
 
-local shadowCorner = Instance.new("UICorner")
-shadowCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
-shadowCorner.Parent = shadow
+local SystemBody = SystemWindow.Body
 
---==================================================
--- MAIN WINDOW
---==================================================
+label(
+    SystemBody,
+    "Welcome to Bowkao Network",
+    UDim2.fromOffset(18, 9),
+    UDim2.new(1, -36, 0, 25),
+    16,
+    CONFIG.TextColor,
+    Enum.Font.GothamSemibold
+)
 
-local main = Instance.new("Frame")
-main.Name = "Window"
-main.Size = CONFIG.Size
-main.Position = CONFIG.Position
-main.BackgroundColor3 = CONFIG.Background
-main.BackgroundTransparency = 0.08
-main.BorderSizePixel = 0
-main.ClipsDescendants = true
-main.Active = true
-main.ZIndex = 2
-main.Parent = gui
+label(
+    SystemBody,
+    "macOS inspired player monitoring interface",
+    UDim2.fromOffset(19, 36),
+    UDim2.new(1, -38, 0, 20),
+    10,
+    CONFIG.SecondaryColor
+)
 
-local mainCorner = Instance.new("UICorner")
-mainCorner.CornerRadius = UDim.new(0, CONFIG.CornerRadius)
-mainCorner.Parent = main
-
---==================================================
--- GLASS GRADIENT
---==================================================
-
-local gradient = Instance.new("UIGradient")
-gradient.Rotation = 135
-
-gradient.Color = ColorSequence.new({
-    ColorSequenceKeypoint.new(
-        0,
-        COLORS.GlassTop
-    ),
-
-    ColorSequenceKeypoint.new(
-        0.45,
-        Color3.fromRGB(37, 40, 47)
-    ),
-
-    ColorSequenceKeypoint.new(
-        1,
-        COLORS.GlassBottom
-    ),
-})
-
-gradient.Parent = main
+local systemStatus = label(
+    SystemBody,
+    "● SYSTEM ONLINE",
+    UDim2.new(1, -145, 0, 12),
+    UDim2.fromOffset(125, 18),
+    9,
+    CONFIG.Good,
+    Enum.Font.GothamMedium
+)
 
 --==================================================
--- GLASS BORDER
+-- WINDOW 2 : NETWORK WINDOW
 --==================================================
 
-local border = Instance.new("UIStroke")
-border.Color = COLORS.Highlight
-border.Transparency = CONFIG.NormalTransparency
-border.Thickness = 1
-border.Parent = main
+local NetworkWindow = createWindow(
+    Dashboard,
+    "NetworkWindow",
+    "NETWORK MONITOR",
+    UDim2.fromOffset(430, 136),
+    UDim2.fromOffset(12, 128)
+)
+
+local NetworkBody = NetworkWindow.Body
+
+label(
+    NetworkBody,
+    "NETWORK STATUS",
+    UDim2.fromOffset(16, 10),
+    UDim2.new(1, -32, 0, 20),
+    10,
+    CONFIG.SecondaryColor,
+    Enum.Font.GothamMedium
+)
+
+local networkValue = label(
+    NetworkBody,
+    "CONNECTED",
+    UDim2.fromOffset(16, 35),
+    UDim2.new(1, -32, 0, 25),
+    19,
+    CONFIG.Good,
+    Enum.Font.GothamSemibold
+)
+
+local pingInfo = label(
+    NetworkBody,
+    "Ping: -- ms",
+    UDim2.fromOffset(16, 67),
+    UDim2.new(1, -32, 0, 18),
+    11,
+    CONFIG.SecondaryColor
+)
 
 --==================================================
--- TOP GLASS HIGHLIGHT
+-- WINDOW 3 : PLAYER LIST
 --==================================================
 
-local highlight = Instance.new("Frame")
-highlight.Name = "GlassHighlight"
-highlight.Size = UDim2.new(0.65, 0, 0, 1)
-highlight.Position = UDim2.new(0.175, 0, 0, 1)
-highlight.BackgroundColor3 = COLORS.Highlight
-highlight.BackgroundTransparency = 0.55
-highlight.BorderSizePixel = 0
-highlight.ZIndex = 3
-highlight.Parent = main
+local PlayerWindow = createWindow(
+    Dashboard,
+    "PlayerWindow",
+    "PLAYERS",
+    UDim2.fromOffset(208, 362),
+    UDim2.fromOffset(480, 128)
+)
 
-local highlightGradient = Instance.new("UIGradient")
-highlightGradient.Transparency = NumberSequence.new({
-    NumberSequenceKeypoint.new(0, 1),
-    NumberSequenceKeypoint.new(0.5, 0),
-    NumberSequenceKeypoint.new(1, 1),
-})
-highlightGradient.Parent = highlight
+local PlayerBody = PlayerWindow.Body
+
+local playerCount = label(
+    PlayerBody,
+    "PLAYERS 0",
+    UDim2.fromOffset(12, 8),
+    UDim2.new(1, -24, 0, 20),
+    10,
+    CONFIG.SecondaryColor,
+    Enum.Font.GothamSemibold
+)
+
+local playerList = Instance.new("ScrollingFrame")
+playerList.Name = "PlayerList"
+playerList.Position = UDim2.fromOffset(8, 34)
+playerList.Size = UDim2.new(1, -16, 1, -42)
+playerList.BackgroundTransparency = 1
+playerList.BorderSizePixel = 0
+playerList.ScrollBarThickness = 3
+playerList.ScrollBarImageColor3 = CONFIG.SecondaryColor
+playerList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+playerList.CanvasSize = UDim2.new()
+playerList.Parent = PlayerBody
+
+local playerLayout = Instance.new("UIListLayout")
+playerLayout.Padding = UDim.new(0, 5)
+playerLayout.SortOrder = Enum.SortOrder.Name
+playerLayout.Parent = playerList
+
+local function updatePlayerList()
+    for _, child in ipairs(playerList:GetChildren()) do
+        if child:IsA("Frame") then
+            child:Destroy()
+        end
+    end
+
+    local allPlayers = Players:GetPlayers()
+
+    playerCount.Text = "PLAYERS " .. #allPlayers
+
+    for _, plr in ipairs(allPlayers) do
+        local item = Instance.new("Frame")
+        item.Name = plr.Name
+        item.Size = UDim2.new(1, -4, 0, 35)
+        item.BackgroundColor3 = Color3.fromRGB(43, 43, 43)
+        item.BorderSizePixel = 0
+        item.Parent = playerList
+        corner(item, 5)
+
+        local name = label(
+            item,
+            plr.DisplayName,
+            UDim2.fromOffset(9, 0),
+            UDim2.new(1, -18, 1, 0),
+            10,
+            CONFIG.TextColor
+        )
+
+        name.TextXAlignment = Enum.TextXAlignment.Left
+    end
+end
+
+updatePlayerList()
+
+connect(Players.PlayerAdded, updatePlayerList)
+connect(Players.PlayerRemoving, updatePlayerList)
 
 --==================================================
--- AVATAR CONTAINER
+-- WINDOW 4 : PING MONITOR
 --==================================================
 
-local avatarContainer = Instance.new("Frame")
-avatarContainer.Name = "AvatarContainer"
-avatarContainer.Size = UDim2.fromOffset(74, 74)
-avatarContainer.Position = UDim2.fromOffset(17, 17)
-avatarContainer.BackgroundColor3 = COLORS.AvatarBackground
-avatarContainer.BorderSizePixel = 0
-avatarContainer.ZIndex = 4
-avatarContainer.Parent = main
+local PingWindow = createWindow(
+    Dashboard,
+    "PingWindow",
+    "PING",
+    UDim2.fromOffset(197, 190),
+    UDim2.fromOffset(12, 276)
+)
 
-local avatarCorner = Instance.new("UICorner")
-avatarCorner.CornerRadius = UDim.new(0, 20)
-avatarCorner.Parent = avatarContainer
+local PingBody = PingWindow.Body
 
-local avatarBorder = Instance.new("UIStroke")
-avatarBorder.Color = COLORS.Highlight
-avatarBorder.Transparency = 0.72
-avatarBorder.Thickness = 1
-avatarBorder.Parent = avatarContainer
+label(
+    PingBody,
+    "NETWORK LATENCY",
+    UDim2.fromOffset(12, 12),
+    UDim2.new(1, -24, 0, 18),
+    9,
+    CONFIG.SecondaryColor,
+    Enum.Font.GothamMedium
+)
+
+local pingNumber = label(
+    PingBody,
+    "--",
+    UDim2.fromOffset(12, 42),
+    UDim2.new(1, -24, 0, 48),
+    36,
+    CONFIG.TextColor,
+    Enum.Font.GothamSemibold
+)
+
+label(
+    PingBody,
+    "milliseconds",
+    UDim2.fromOffset(14, 91),
+    UDim2.new(1, -28, 0, 17),
+    10,
+    CONFIG.SecondaryColor
+)
+
+local pingStatus = label(
+    PingBody,
+    "WAITING",
+    UDim2.fromOffset(14, 127),
+    UDim2.new(1, -28, 0, 20),
+    10,
+    CONFIG.Good,
+    Enum.Font.GothamMedium
+)
 
 --==================================================
--- AVATAR IMAGE
+-- WINDOW 5 : FPS MONITOR
 --==================================================
+
+local FPSWindow = createWindow(
+    Dashboard,
+    "FPSWindow",
+    "PERFORMANCE",
+    UDim2.fromOffset(197, 190),
+    UDim2.fromOffset(223, 276)
+)
+
+local FPSBody = FPSWindow.Body
+
+label(
+    FPSBody,
+    "FRAME RATE",
+    UDim2.fromOffset(12, 12),
+    UDim2.new(1, -24, 0, 18),
+    9,
+    CONFIG.SecondaryColor,
+    Enum.Font.GothamMedium
+)
+
+local fpsNumber = label(
+    FPSBody,
+    "--",
+    UDim2.fromOffset(12, 42),
+    UDim2.new(1, -24, 0, 48),
+    36,
+    CONFIG.TextColor,
+    Enum.Font.GothamSemibold
+)
+
+label(
+    FPSBody,
+    "frames per second",
+    UDim2.fromOffset(14, 91),
+    UDim2.new(1, -28, 0, 17),
+    10,
+    CONFIG.SecondaryColor
+)
+
+local fpsStatus = label(
+    FPSBody,
+    "MEASURING",
+    UDim2.fromOffset(14, 127),
+    UDim2.new(1, -28, 0, 20),
+    10,
+    CONFIG.Good,
+    Enum.Font.GothamMedium
+)
+
+--==================================================
+-- PLAYER PROFILE WINDOW
+--==================================================
+
+local ProfileWindow = createWindow(
+    Gui,
+    "ProfileWindow",
+    "PLAYER PROFILE",
+    UDim2.fromOffset(300, 125),
+    UDim2.fromOffset(18, 40)
+)
+
+local ProfileBody = ProfileWindow.Body
 
 local avatar = Instance.new("ImageLabel")
 avatar.Name = "Avatar"
-avatar.Size = UDim2.new(1, -4, 1, -4)
-avatar.Position = UDim2.fromOffset(2, 2)
-avatar.BackgroundTransparency = 1
+avatar.Size = UDim2.fromOffset(66, 66)
+avatar.Position = UDim2.fromOffset(12, 10)
+avatar.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+avatar.BorderSizePixel = 0
 avatar.ScaleType = Enum.ScaleType.Crop
-avatar.ZIndex = 5
-avatar.Parent = avatarContainer
+avatar.Parent = ProfileBody
+corner(avatar, 12)
 
-local avatarImageCorner = Instance.new("UICorner")
-avatarImageCorner.CornerRadius = UDim.new(0, 18)
-avatarImageCorner.Parent = avatar
+local displayName = label(
+    ProfileBody,
+    LocalPlayer.DisplayName,
+    UDim2.fromOffset(88, 9),
+    UDim2.new(1, -100, 0, 23),
+    14,
+    CONFIG.TextColor,
+    Enum.Font.GothamSemibold
+)
 
---==================================================
--- INFORMATION CONTAINER
---==================================================
+local username = label(
+    ProfileBody,
+    "@" .. LocalPlayer.Name,
+    UDim2.fromOffset(88, 32),
+    UDim2.new(1, -100, 0, 17),
+    10,
+    CONFIG.SecondaryColor
+)
 
-local info = Instance.new("Frame")
-info.Name = "Information"
-info.Size = UDim2.fromOffset(185, 76)
-info.Position = UDim2.fromOffset(104, 17)
-info.BackgroundTransparency = 1
-info.ZIndex = 4
-info.Parent = main
-
---==================================================
--- DISPLAY NAME
---==================================================
-
-local displayName = Instance.new("TextLabel")
-displayName.Name = "DisplayName"
-displayName.Size = UDim2.new(1, 0, 0, 25)
-displayName.BackgroundTransparency = 1
-displayName.Text = player.DisplayName
-displayName.TextColor3 = CONFIG.Text
-displayName.Font = Enum.Font.GothamSemibold
-displayName.TextSize = 15
-displayName.TextXAlignment = Enum.TextXAlignment.Left
-displayName.TextTruncate = Enum.TextTruncate.AtEnd
-displayName.ZIndex = 5
-displayName.Parent = info
-
---==================================================
--- USERNAME
---==================================================
-
-local username = Instance.new("TextLabel")
-username.Name = "Username"
-username.Size = UDim2.new(1, 0, 0, 19)
-username.Position = UDim2.fromOffset(0, 24)
-username.BackgroundTransparency = 1
-username.Text = "@" .. player.Name
-username.TextColor3 = CONFIG.Secondary
-username.Font = Enum.Font.Gotham
-username.TextSize = 11
-username.TextXAlignment = Enum.TextXAlignment.Left
-username.TextTruncate = Enum.TextTruncate.AtEnd
-username.ZIndex = 5
-username.Parent = info
-
---==================================================
--- ONLINE INDICATOR
---==================================================
-
-local status = Instance.new("Frame")
-status.Name = "OnlineIndicator"
-status.Size = UDim2.fromOffset(7, 7)
-status.Position = UDim2.fromOffset(1, 53)
-status.BackgroundColor3 = CONFIG.Online
-status.BorderSizePixel = 0
-status.ZIndex = 5
-status.Parent = info
-
-local statusCorner = Instance.new("UICorner")
-statusCorner.CornerRadius = UDim.new(1, 0)
-statusCorner.Parent = status
-
-local statusGlow = Instance.new("UIStroke")
-statusGlow.Color = CONFIG.Online
-statusGlow.Transparency = 0.55
-statusGlow.Thickness = 2
-statusGlow.Parent = status
-
-local statusText = Instance.new("TextLabel")
-statusText.Name = "StatusText"
-statusText.Size = UDim2.fromOffset(90, 15)
-statusText.Position = UDim2.fromOffset(13, 49)
-statusText.BackgroundTransparency = 1
-statusText.Text = "ONLINE"
-statusText.TextColor3 = Color3.fromRGB(155, 215, 175)
-statusText.Font = Enum.Font.GothamMedium
-statusText.TextSize = 9
-statusText.TextXAlignment = Enum.TextXAlignment.Left
-statusText.ZIndex = 5
-statusText.Parent = info
-
---==================================================
--- DIVIDER
---==================================================
-
-local divider = Instance.new("Frame")
-divider.Name = "Divider"
-divider.Size = UDim2.new(1, -32, 0, 1)
-divider.Position = UDim2.fromOffset(16, 94)
-divider.BackgroundColor3 = COLORS.Divider
-divider.BackgroundTransparency = 0.88
-divider.BorderSizePixel = 0
-divider.ZIndex = 4
-divider.Parent = main
-
---==================================================
--- DATE
---==================================================
-
-local dateLabel = Instance.new("TextLabel")
-dateLabel.Name = "Date"
-dateLabel.Size = UDim2.fromOffset(120, 16)
-dateLabel.Position = UDim2.fromOffset(17, 99)
-dateLabel.BackgroundTransparency = 1
-dateLabel.TextColor3 = CONFIG.Secondary
-dateLabel.Font = Enum.Font.Gotham
-dateLabel.TextSize = 9
-dateLabel.TextXAlignment = Enum.TextXAlignment.Left
-dateLabel.ZIndex = 5
-dateLabel.Parent = main
-
---==================================================
--- TIME
---==================================================
-
-local timeLabel = Instance.new("TextLabel")
-timeLabel.Name = "Time"
-timeLabel.Size = UDim2.fromOffset(120, 16)
-timeLabel.Position = UDim2.new(1, -137, 0, 99)
-timeLabel.BackgroundTransparency = 1
-timeLabel.TextColor3 = CONFIG.Text
-timeLabel.Font = Enum.Font.GothamSemibold
-timeLabel.TextSize = 10
-timeLabel.TextXAlignment = Enum.TextXAlignment.Right
-timeLabel.ZIndex = 5
-timeLabel.Parent = main
-
---==================================================
--- LOAD AVATAR
---==================================================
+local onlineStatus = label(
+    ProfileBody,
+    "● ONLINE",
+    UDim2.fromOffset(88, 53),
+    UDim2.new(1, -100, 0, 17),
+    9,
+    CONFIG.Good,
+    Enum.Font.GothamMedium
+)
 
 task.spawn(function()
     local success, image = pcall(function()
         return Players:GetUserThumbnailAsync(
-            player.UserId,
+            LocalPlayer.UserId,
             Enum.ThumbnailType.HeadShot,
             Enum.ThumbnailSize.Size100x100
         )
     end)
 
-    if success and gui.Parent then
+    if success and Gui.Parent then
         avatar.Image = image
     end
 end)
 
 --==================================================
--- REAL-TIME CLOCK
+-- DATE AND TIME
 --==================================================
 
-local function updateClock()
-    local t = os.date("*t")
-
-    dateLabel.Text = string.format(
-        "%02d/%02d/%04d",
-        t.day,
-        t.month,
-        t.year
-    )
-
-    timeLabel.Text = string.format(
-        "%02d:%02d:%02d",
-        t.hour,
-        t.min,
-        t.sec
-    )
-end
-
-updateClock()
-
-local clockRunning = true
-
-task.spawn(function()
-    while clockRunning and gui.Parent do
-        updateClock()
-        task.wait(0.25)
-    end
-end)
-
---==================================================
--- HOVER ANIMATION
---==================================================
-
-local hoverInfo = TweenInfo.new(
-    CONFIG.TweenTime,
-    Enum.EasingStyle.Quint,
-    Enum.EasingDirection.Out
+local clockLabel = label(
+    ProfileBody,
+    "",
+    UDim2.fromOffset(88, 76),
+    UDim2.new(1, -100, 0, 15),
+    9,
+    CONFIG.SecondaryColor
 )
 
-connect(main.MouseEnter, function()
-    playTween(
-        border,
-        hoverInfo,
-        {
-            Transparency = CONFIG.HoverTransparency
-        }
-    )
-
-    playTween(
-        shadow,
-        hoverInfo,
-        {
-            BackgroundTransparency = 0.35
-        }
-    )
-end)
-
-connect(main.MouseLeave, function()
-    playTween(
-        border,
-        hoverInfo,
-        {
-            Transparency = CONFIG.NormalTransparency
-        }
-    )
-
-    playTween(
-        shadow,
-        hoverInfo,
-        {
-            BackgroundTransparency = 0.48
-        }
-    )
-end)
-
 --==================================================
--- DRAG SYSTEM
+-- REOPEN BUTTON
 --==================================================
 
-local dragging = false
-local dragInput
-local dragStart
-local startPosition
+local reopen = Instance.new("TextButton")
+reopen.Name = "ReopenDashboard"
+reopen.Size = UDim2.fromOffset(120, 30)
+reopen.Position = UDim2.new(1, -132, 1, -42)
+reopen.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+reopen.BackgroundTransparency = 0.08
+reopen.Text = "OPEN DASHBOARD"
+reopen.TextColor3 = CONFIG.TextColor
+reopen.Font = Enum.Font.GothamMedium
+reopen.TextSize = 9
+reopen.BorderSizePixel = 0
+reopen.Parent = Gui
+corner(reopen, 7)
+stroke(reopen, 0.75)
 
-local function updateDrag(input)
-    local delta = input.Position - dragStart
+connect(reopen.Activated, function()
+    Dashboard.Visible = true
 
-    local newPosition = UDim2.new(
-        startPosition.X.Scale,
-        startPosition.X.Offset + delta.X,
-        startPosition.Y.Scale,
-        startPosition.Y.Offset + delta.Y
-    )
-
-    main.Position = newPosition
-    shadow.Position = newPosition + UDim2.fromOffset(0, 6)
-end
-
-connect(main.InputBegan, function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
-
-        dragging = true
-        dragStart = input.Position
-        startPosition = main.Position
-
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
-    end
-end)
-
-connect(UserInputService.InputChanged, function(input)
-    if dragging then
-        if input.UserInputType == Enum.UserInputType.MouseMovement
-            or input.UserInputType == Enum.UserInputType.Touch then
-
-            updateDrag(input)
+    for _, item in ipairs(Dashboard:GetChildren()) do
+        if item:IsA("Frame") and item.Name ~= "UIStroke" then
+            item.Visible = true
         end
     end
 end)
 
 --==================================================
--- GUI CLEANUP
+-- SHOW PROFILE BUTTON
 --==================================================
 
-connect(gui.Destroying, function()
-    clockRunning = false
-    cleanup()
+local profileToggle = Instance.new("TextButton")
+profileToggle.Name = "ProfileToggle"
+profileToggle.Size = UDim2.fromOffset(105, 30)
+profileToggle.Position = UDim2.new(1, -244, 1, -42)
+profileToggle.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+profileToggle.BackgroundTransparency = 0.08
+profileToggle.Text = "PLAYER PROFILE"
+profileToggle.TextColor3 = CONFIG.TextColor
+profileToggle.Font = Enum.Font.GothamMedium
+profileToggle.TextSize = 9
+profileToggle.BorderSizePixel = 0
+profileToggle.Parent = Gui
+corner(profileToggle, 7)
+stroke(profileToggle, 0.75)
+
+connect(profileToggle.Activated, function()
+    ProfileWindow.Window.Visible = true
 end)
+
+--==================================================
+-- LIVE UPDATE
+--==================================================
+
+local fpsFrames = 0
+local fpsElapsed = 0
+local updateElapsed = 0
+
+connect(RunService.RenderStepped, function(deltaTime)
+    if not Running then return end
+
+    fpsFrames += 1
+    fpsElapsed += deltaTime
+    updateElapsed += deltaTime
+
+    if fpsElapsed >= 0.5 then
+        local fps = math.floor(fpsFrames / fpsElapsed + 0.5)
+
+        fpsNumber.Text = tostring(fps)
+
+        if fps >= 50 then
+            fpsStatus.Text = "GOOD PERFORMANCE"
+            fpsStatus.TextColor3 = CONFIG.Good
+        elseif fps >= 30 then
+            fpsStatus.Text = "NORMAL"
+            fpsStatus.TextColor3 = CONFIG.Warning
+        else
+            fpsStatus.Text = "LOW FPS"
+            fpsStatus.TextColor3 = CONFIG.Bad
+        end
+
+        fpsFrames = 0
+        fpsElapsed = 0
+    end
+
+    if updateElapsed >= 0.5 then
+        updateElapsed = 0
+
+        local ping = math.floor(
+            LocalPlayer:GetNetworkPing() * 1000 + 0.5
+        )
+
+        pingNumber.Text = tostring(ping)
+        pingInfo.Text = "Ping: " .. ping .. " ms"
+
+        if ping <= 100 then
+            pingStatus.Text = "LOW LATENCY"
+            pingStatus.TextColor3 = CONFIG.Good
+        elseif ping <= 200 then
+            pingStatus.Text = "MODERATE"
+            pingStatus.TextColor3 = CONFIG.Warning
+        else
+            pingStatus.Text = "HIGH LATENCY"
+            pingStatus.TextColor3 = CONFIG.Bad
+        end
+
+        networkValue.Text = "CONNECTED"
+        systemStatus.Text = "● SYSTEM ONLINE"
+
+        local t = os.date("*t")
+
+        clockLabel.Text = string.format(
+            "%02d/%02d/%04d  %02d:%02d:%02d",
+            t.day,
+            t.month,
+            t.year,
+            t.hour,
+            t.min,
+            t.sec
+        )
+    end
+end)
+
+--==================================================
+-- CLEANUP
+--==================================================
+
+connect(Gui.Destroying, function()
+    Running = false
+
+    for _, c in ipairs(Connections) do
+        if c.Connected then
+            c:Disconnect()
+        end
+    end
+
+    table.clear(Connections)
+end)
+
+print("[BOWKAO] macOS HUD System Loaded")
