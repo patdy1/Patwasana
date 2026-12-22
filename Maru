@@ -1,0 +1,45 @@
+getgenv().Script_Mode = "Kaitun_Bounty"
+getgenv().Settings = {
+    Mode = "Inf Range",              -- "Normal" หรือ "Inf Range"
+    Team = "Pirates",             -- "Pirates" หรือ "Marines"
+    Hop = true,                   -- ย้ายเซิร์ฟเอง
+		
+	-- Webhook
+	Webhook = { Enabled = true, Url = "https://discord.com/api/webhooks/..." },
+	
+    -- เลือกเป้า (ใช้ทั้งสองโหมด)
+    MatchLevel = true,            -- ข้ามคนที่เลเวลห่าง 550 ขึ้นไป
+    IgnoreDuels = true,           -- ข้ามคนที่กำลังดวล
+    IgnoreFriends = true,
+    IgnoreAllies = true,
+    IgnoreTeam = false,
+
+    Normal = {
+        Speed = "Auto", -- หรือใส่เลข 50-350
+        RetreatHealth = 35, -- 10-60 เลือดเหลือกี่ % แล้วถอย
+        ResumeHealth = 70, -- 65-100 ฟื้นถึงกี่ % แล้วกลับไปสู้
+        MaxDistance = 200000, -- 500-200000 ระยะหาเป้า
+        LockSeconds = 30, -- 15-120 ไล่คนเดิมนานสุดกี่วิ
+        DamageSeconds = 15, -- 10-60 ตีไม่เข้ากี่วิแล้วเปลี่ยนคน
+        PreferLocal = true, -- หาเป้าในเซิร์ฟเดิมก่อนย้าย
+        ForceMelee = true, -- เปิดด้วยหมัด 3 วิแรก
+        IgnoreFruits = {"Portal-Portal", "Kitsune-Kitsune"},
+        IgnoreIslands = {"Submerged Island"},
+        Skill = {
+            SwapWeaponAfterSkills = true,  -- ใช้สกิลหมดก่อนค่อยสลับอาวุธ
+            Z = {Enabled = true,  Hold = false, HoldDuration = 1.0},
+            X = {Enabled = true,  Hold = false, HoldDuration = 0.2},
+            C = {Enabled = true,  Hold = false, HoldDuration = 0.2},
+            V = {Enabled = true,  Hold = false, HoldDuration = 0.5},
+            F = {Enabled = false, Hold = false, HoldDuration = 0.2},
+        },
+    },
+
+    InfRange = {
+        Style = "Strong",
+    },
+}
+
+getgenv().Key = "MARU-2NONW-8T66I-JW8C-Q9NMD-H1W09"
+getgenv().id = "1284692405110440068"
+loadstring(game:HttpGet("https://cdn.maruhub.online/s/mobile"))()
