@@ -1,0 +1,71 @@
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+
+Lighting.GlobalShadows = false
+Lighting.EnvironmentDiffuseScale = 0
+Lighting.EnvironmentSpecularScale = 0
+
+for _, v in ipairs(Lighting:GetChildren()) do
+    if v:IsA("PostEffect") then
+        v.Enabled = false
+    elseif v:IsA("Atmosphere") then
+        v.Density = 0
+        v.Haze = 0
+        v.Glare = 0
+    end
+end
+
+local function hideObject(obj)
+    if obj:IsA("BasePart") then
+        obj.LocalTransparencyModifier = 1
+        obj.CastShadow = false
+
+    elseif obj:IsA("Decal")
+        or obj:IsA("Texture")
+        or obj:IsA("ParticleEmitter")
+        or obj:IsA("Trail")
+        or obj:IsA("Beam")
+        or obj:IsA("Highlight") then
+
+        if obj:IsA("Decal") or obj:IsA("Texture") then
+            obj.Transparency = 1
+        else
+            obj.Enabled = false
+        end
+
+    elseif obj:IsA("PointLight")
+        or obj:IsA("SpotLight")
+        or obj:IsA("SurfaceLight") then
+
+        obj.Enabled = false
+    end
+end
+
+local function hideWorld()
+    local character = player.Character
+
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if not (character and obj:IsDescendantOf(character)) then
+            hideObject(obj)
+        end
+    end
+end
+
+hideWorld()
+
+player.CharacterAdded:Connect(function()
+    task.wait(1)
+    hideWorld()
+end)
+
+Workspace.DescendantAdded:Connect(function(obj)
+    if player.Character and obj:IsDescendantOf(player.Character) then
+        return
+    end
+
+    hideObject(obj)
+end)
