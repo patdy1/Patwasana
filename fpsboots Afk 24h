@@ -1,71 +1,99 @@
 
+--[[
+    UNIVERSAL AFK VISUAL MODE
+    Version: 1.0
+
+    - Keep local character visible
+    - Hide other visual objects locally
+    - Preserve physics and collision
+    - Preserve damage and gameplay scripts
+    - Reduce visual effects
+]]
+
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 
-local player = Players.LocalPlayer
+local LocalPlayer = Players.LocalPlayer
 
-Lighting.GlobalShadows = false
-Lighting.EnvironmentDiffuseScale = 0
-Lighting.EnvironmentSpecularScale = 0
-
-for _, v in ipairs(Lighting:GetChildren()) do
-    if v:IsA("PostEffect") then
-        v.Enabled = false
-    elseif v:IsA("Atmosphere") then
-        v.Density = 0
-        v.Haze = 0
-        v.Glare = 0
-    end
+local function isOwnCharacter(object)
+    local character = LocalPlayer.Character
+    return character and object:IsDescendantOf(character)
 end
 
-local function hideObject(obj)
-    if obj:IsA("BasePart") then
-        obj.LocalTransparencyModifier = 1
-        obj.CastShadow = false
-
-    elseif obj:IsA("Decal")
-        or obj:IsA("Texture")
-        or obj:IsA("ParticleEmitter")
-        or obj:IsA("Trail")
-        or obj:IsA("Beam")
-        or obj:IsA("Highlight") then
-
-        if obj:IsA("Decal") or obj:IsA("Texture") then
-            obj.Transparency = 1
-        else
-            obj.Enabled = false
-        end
-
-    elseif obj:IsA("PointLight")
-        or obj:IsA("SpotLight")
-        or obj:IsA("SurfaceLight") then
-
-        obj.Enabled = false
-    end
-end
-
-local function hideWorld()
-    local character = player.Character
-
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if not (character and obj:IsDescendantOf(character)) then
-            hideObject(obj)
-        end
-    end
-end
-
-hideWorld()
-
-player.CharacterAdded:Connect(function()
-    task.wait(1)
-    hideWorld()
-end)
-
-Workspace.DescendantAdded:Connect(function(obj)
-    if player.Character and obj:IsDescendantOf(player.Character) then
+local function hideVisual(object)
+    if isOwnCharacter(object) then
         return
     end
 
-    hideObject(obj)
+    pcall(function()
+        if object:IsA("BasePart") then
+            object.LocalTransparencyModifier = 1
+
+        elseif object:IsA("Decal")
+            or object:IsA("Texture") then
+            object.Transparency = 1
+
+        elseif object:IsA("ParticleEmitter")
+            or object:IsA("Trail")
+            or object:IsA("Beam")
+            or object:IsA("Fire")
+            or object:IsA("Smoke")
+            or object:IsA("Sparkles") then
+            object.Enabled = false
+
+        elseif object:IsA("PostEffect") then
+            object.Enabled = false
+        end
+    end)
+end
+
+-- Reduce lighting
+pcall(function()
+    Lighting.GlobalShadows = false
+    Lighting.EnvironmentDiffuseScale = 0
+    Lighting.EnvironmentSpecularScale = 0
 end)
+
+-- Hide existing world visuals
+for _, object in ipairs(Workspace:GetDescendants()) do
+    hideVisual(object)
+end
+
+-- Hide newly created world visuals
+Workspace.DescendantAdded:Connect(function(object)
+    task.defer(function()
+        hideVisual(object)
+    end)
+end)
+
+-- Hide other characters
+local function hideCharacter(character)
+    if character == LocalPlayer.Character then
+        return
+    end
+
+    for _, object in ipairs(character:GetDescendants()) do
+        hideVisual(object)
+    end
+
+    character.DescendantAdded:Connect(hideVisual)
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    if player ~= LocalPlayer and player.Character then
+        hideCharacter(player.Character)
+    end
+
+    if player ~= LocalPlayer then
+        player.CharacterAdded:Connect(hideCharacter)
+    end
+end
+
+Players.PlayerAdded:Connect(function(player)
+    if player ~= LocalPlayer then
+        player.CharacterAdded:Connect(hideCharacter)
+    end
+end)
+
+print("[AFK VISUAL] Activated")
